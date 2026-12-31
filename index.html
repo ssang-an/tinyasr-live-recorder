@@ -129,6 +129,56 @@ body.dragging{outline:3px dashed var(--accent);outline-offset:-8px}
 .linkbtn{background:none;border:none;padding:4px 0;font-size:12.5px;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:2px;text-align:left;min-height:32px}
 .linkbtn.danger-link{color:var(--danger)}
 
+/* ---------- speaker diarization options ---------- */
+.optionbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:10px}
+.toggle{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font-weight:700;font-size:13.5px;white-space:nowrap}
+.toggle .toggle-state{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--surface-3);color:var(--muted)}
+.toggle[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.toggle[aria-pressed="true"] .toggle-state{background:var(--accent);color:var(--on-accent)}
+.toggle:disabled{opacity:.5}
+.sel{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:700;min-height:40px}
+.sel select{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);padding:0 8px;font:inherit;font-size:13px;font-weight:700}
+.diar-hint{flex:1 1 200px;min-width:0;font-size:12px;color:var(--faint);overflow-wrap:anywhere}
+.preset-note{display:block;margin-top:5px;font-size:11.5px;color:var(--faint);font-weight:600;overflow-wrap:anywhere}
+.diar-card{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.pill.diar{background:var(--ok-soft);color:var(--ok)}
+
+/* ---------- term dictionary ---------- */
+.dict-card{padding:0;overflow:hidden}
+.dict-card summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:48px}
+.dict-card summary::-webkit-details-marker{display:none}
+.dict-card summary::before{content:"▸";font-size:12px;color:var(--muted);flex:none}
+.dict-card details[open] summary::before{content:"▾"}
+.dict-title{font-size:14.5px;font-weight:800}
+.dict-summary{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;overflow-wrap:anywhere;text-align:right}
+.dict-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);font-size:12.5px;font-weight:700;white-space:nowrap}
+.chip .n{font-size:11px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--surface-3);color:var(--muted)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.chip.on .n{background:var(--accent);color:var(--on-accent)}
+.raw-toggle{display:inline-flex;align-items:center;gap:6px;min-height:34px;font-size:12.5px;font-weight:700;color:var(--muted);margin-left:auto}
+.dict-help{margin:2px 0 2px;font-size:12.5px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.dict-lab{display:block;font-size:12.5px;font-weight:700;color:var(--text);margin-top:4px}
+.dict-lab .muted{font-weight:500}
+.dict-body textarea{width:100%;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-size:13px;line-height:1.6;resize:vertical}
+.dict-body textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.dict-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:2px}
+
+/* ---------- speaker labels in transcript ---------- */
+.blk .bd{min-width:0}
+.spk{display:inline-block;margin-right:6px;font-size:12px;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent);white-space:nowrap;vertical-align:1px}
+.spk.s1{background:#e9edff;color:#2f4fe0}
+.spk.s2{background:#e4f6ec;color:#0b7a43}
+.spk.s3{background:#fff3e0;color:#a35208}
+.spk.s4{background:#fde7f1;color:#b0185f}
+@media (prefers-color-scheme: dark){
+  .spk.s1{background:#1e2a55;color:#9daeff}
+  .spk.s2{background:#12301f;color:#4bd699}
+  .spk.s3{background:#3a2a10;color:#f0b862}
+  .spk.s4{background:#3a1a2a;color:#f78bb7}
+}
+
 /* ---------- transcript ---------- */
 .t-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .t-head h2{margin:0;font-size:15px;font-weight:800;min-width:0;overflow-wrap:anywhere}
@@ -231,6 +281,7 @@ body.dragging{outline:3px dashed var(--accent);outline-offset:-8px}
         <label class="field">
           <span class="lab">참석자 · 키워드 힌트 <span class="muted" style="font-weight:500">(인식에 반영)</span></span>
           <input id="inHint" type="text" autocomplete="off" maxlength="300" placeholder="예: 참석자 김철수·박영희, 키워드 HBM 수율, TinyASR">
+          <span id="hintPresetNote" class="preset-note">📚 기본 용어 사전을 준비 중…</span>
         </label>
       </div>
 
@@ -246,6 +297,22 @@ body.dragging{outline:3px dashed var(--accent);outline-offset:-8px}
         </label>
         <button id="btnNew" class="btn ghost file-btn" type="button">＋ 새 회의</button>
         <span class="note">오디오 파일을 이 창에 끌어다 놓아도 됩니다</span>
+      </div>
+
+      <div class="optionbar" role="group" aria-label="화자 분리 설정">
+        <button id="btnDiar" class="toggle" type="button" aria-pressed="false">
+          <span aria-hidden="true">🗣️</span><span>화자 분리</span><span id="diarState" class="toggle-state">OFF</span>
+        </button>
+        <label class="sel" for="selDiarCount">
+          <span>화자 수</span>
+          <select id="selDiarCount" aria-label="화자 수">
+            <option value="0">자동</option>
+            <option value="2" selected>2명</option>
+            <option value="3">3명</option>
+            <option value="4">4명</option>
+          </select>
+        </label>
+        <span id="diarHint" class="diar-hint">켜면 녹음·파일 변환 뒤 [화자 1]·[화자 2] 라벨을 붙여요 (끄면 기존과 똑같이 빠르게 동작)</span>
       </div>
 
       <div class="statusline">
@@ -269,13 +336,57 @@ body.dragging{outline:3px dashed var(--accent);outline-offset:-8px}
           <button id="btnResetCache" class="linkbtn danger-link" type="button">모델 캐시 초기화</button>
         </span>
       </div>
+      <div id="diarCard" class="diar-card" hidden>
+        <div class="model-top">
+          <div class="model-name"><span class="pill diar">화자 분리</span><span id="diarLabel">화자 분리 모델 준비 중</span></div>
+          <span id="diarPct" class="pct">0%</span>
+        </div>
+        <div id="diarProgressWrap" class="progress" role="progressbar" aria-label="화자 분리 모델 로딩 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="diarProgressBar" class="bar"></div>
+        </div>
+        <div class="model-bottom">
+          <span id="diarDetail" class="small muted">화자 분리 엔진과 모델(약 55 MB)을 준비하고 있어요.</span>
+          <span class="model-actions">
+            <button id="btnDiarReset" class="linkbtn danger-link" type="button">화자 분리 캐시 삭제</button>
+          </span>
+        </div>
+      </div>
       <input id="localFiles" type="file" multiple hidden accept=".wasm,.gz,.onnx,.tpar,.tzf">
+    </section>
+
+    <section class="card dict-card" aria-label="용어 사전과 사후 보정">
+      <details id="dictDetails">
+        <summary>
+          <span class="dict-title">📚 용어 사전 · 사후 보정</span>
+          <span id="dictSummary" class="dict-summary"></span>
+        </summary>
+        <div class="dict-body">
+          <div class="chips" role="group" aria-label="프리셋 켜기·끄기">
+            <button id="chipSemi" class="chip on" type="button" aria-pressed="true">반도체 용어 <span id="chipSemiN" class="n">0</span></button>
+            <button id="chipAx" class="chip on" type="button" aria-pressed="true">AX·AI 용어 <span id="chipAxN" class="n">0</span></button>
+            <button id="chipFix" class="chip on" type="button" aria-pressed="true">사후 보정 <span id="chipFixN" class="n">0</span></button>
+            <label class="raw-toggle"><input id="chkRaw" type="checkbox"> 원문 보기(보정 전)</label>
+          </div>
+          <p class="dict-help">‘반도체 용어’와 ‘AX·AI 용어’가 켜져 있으면 아래 용어가 <b>참석자 · 키워드 힌트</b>와 함께 인식 힌트로 전달됩니다. ‘사후 보정’이 켜져 있으면 받아쓴 글에서 자주 틀리는 음차를 자동으로 바꿔 표시하고 내보냅니다. 편집한 내용은 이 브라우저(localStorage)에 저장됩니다.</p>
+          <label class="dict-lab" for="taSemi">반도체 용어 <span class="muted">(줄바꿈 또는 쉼표로 구분)</span></label>
+          <textarea id="taSemi" rows="5" spellcheck="false"></textarea>
+          <label class="dict-lab" for="taAx">AX · AI · 에이전트 용어 <span class="muted">(줄바꿈 또는 쉼표로 구분)</span></label>
+          <textarea id="taAx" rows="5" spellcheck="false"></textarea>
+          <label class="dict-lab" for="taFix">사후 보정 치환 <span class="muted">(한 줄에 ‘잘못 인식된 말 = 바꿀 말’)</span></label>
+          <textarea id="taFix" rows="6" spellcheck="false"></textarea>
+          <div class="dict-actions">
+            <button id="btnDictReset" class="btn xs ghost" type="button">기본값으로 되돌리기</button>
+            <span id="dictSaved" class="small muted" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </details>
     </section>
 
     <section class="card transcript-card" aria-label="자막">
       <div class="t-head">
         <h2 id="ttl">자막</h2>
         <div class="t-actions">
+          <button id="btnRawView" class="btn sm ghost" type="button" aria-pressed="false" title="사후 보정 전 원문 보기">원문 보기</button>
           <button id="btnCopy" class="btn sm ghost" type="button">전체 복사</button>
           <button id="btnTxt" class="btn sm ghost" type="button">.txt 저장</button>
           <button id="btnMd" class="btn sm ghost" type="button">.md 저장</button>
@@ -311,7 +422,11 @@ python3 -m http.server 8765</code></pre>
     인터넷이 막힌 곳에서는 <b>로컬 모델 파일 불러오기</b>로 <code>tinyasr-relaxed.wasm</code>(또는 <code>tinyasr.wasm</code>), <code>ko.tzf.gz</code>, <code>silero_vad.onnx.gz</code>, <code>tinypar.tpar.gz</code> 를 직접 골라 주세요.</p>
     <p>오디오는 기기 밖으로 나가지 않습니다. 회의록은 이 브라우저의 localStorage에만, 모델 캐시는 IndexedDB에만 저장됩니다.
     “모델 캐시 초기화”는 캐시만 지우며 회의록은 그대로 남습니다.</p>
-    <p>엔진·모델: <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">TinyASR (dkaraush/tinyasr, Apache-2.0)</a> — 공식 웹 데모의 WASM 호출부를 그대로 사용합니다.</p>
+    <p><b>화자 분리</b>를 켰을 때만 sherpa-onnx 화자 분리 WASM 엔진과 모델(pyannote segmentation 3.0 + 3D-Speaker ERes2Net, 약 55 MB)을 최초 1회 내려받아 IndexedDB의 별도 캐시에 저장합니다.
+    SharedArrayBuffer 없이(단일 스레드) 동작하며, 녹음 종료 또는 오디오 파일 변환 직후 한 번에 분석해 단어 타임스탬프와 가장 많이 겹치는 화자로 <code>[화자 1]</code>, <code>[화자 2]</code> 라벨을 붙입니다. 화자 분리는 메모리를 많이 쓰고 보통 오디오 길이의 0.5~1배 정도 걸립니다.</p>
+    <p><b>용어 사전 · 사후 보정</b>의 반도체·AX·AI 용어 프리셋은 공개된 업계 표준 용어만 담았고, ‘참석자 · 키워드 힌트’와 함께 인식 힌트로 전달됩니다. 사후 보정은 받아쓴 글에서 자주 틀리는 음차(예: 에이치비엠→HBM)를 자동으로 바꿔 표시·복사·내보내기에 반영하며, 편집한 내용은 이 브라우저(localStorage)에만 저장됩니다.</p>
+    <p>엔진·모델: <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">TinyASR (dkaraush/tinyasr, Apache-2.0)</a> — 공식 웹 데모의 WASM 호출부를 그대로 사용합니다.
+    화자 분리: <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank" rel="noopener">sherpa-onnx (k2-fsa, Apache-2.0)</a> v1.13.7 WASM 빌드 · pyannote segmentation 3.0 (MIT) · 3D-Speaker ERes2Net (Apache-2.0).</p>
   </details>
 </footer>
 
@@ -493,9 +608,63 @@ const LS_KEY = 'tinyasr.live.meetings.v1';
 const SAMPLE_PER_S = 16000;
 const CMD_SERVE = 'python3 -m http.server 8765';
 
+/* ---------------- 화자 분리 (sherpa-onnx 단일 스레드 WASM) ---------------- */
+const DIAR_PREF_KEY = 'tinyasr.live.diar.v1';
+const DIAR_BASE = './diarization/';
+const DIAR_SRC = {
+  glue:    DIAR_BASE + 'sherpa-onnx-wasm-main-speaker-diarization.js',
+  wrapper: DIAR_BASE + 'sherpa-onnx-speaker-diarization.js',
+  wasm:    DIAR_BASE + 'sherpa-onnx-wasm-main-speaker-diarization.wasm',
+  data:    DIAR_BASE + 'sherpa-onnx-wasm-main-speaker-diarization.data'
+};
+const DIAR_SIZE = { glue: 81899, wrapper: 7625, wasm: 12364192, data: 45587685 };
+const DIAR_IDB = { glue: 'diar:glue', wrapper: 'diar:wrapper', wasm: 'diar:wasm', data: 'diar:data' };
+const DIAR_TOTAL_MB = (Object.values(DIAR_SIZE).reduce((a, b) => a + b, 0) / 1048576).toFixed(1);
+const DIAR_DEFAULT_COUNT = '2';
+const DIAR_AUTO_THRESHOLD = 0.5;
+// sherpa-onnx offline speaker diarization: pyannote segmentation 3.0 + 3D-Speaker ERes2Net embedding + fast clustering
+const DIAR_WORKER_SRC = `
+let sd = null;
+self.onmessage = ev => {
+  const m = ev.data;
+  if (m.type === 'init') {
+    try {
+      self.Module = {
+        wasmBinary: m.wasm,
+        getPreloadedPackage: () => m.data,
+        print: () => {}, printErr: () => {},
+        onRuntimeInitialized: () => {
+          try { sd = createOfflineSpeakerDiarization(self.Module, m.config || undefined); postMessage({ type: 'ready', sampleRate: sd.sampleRate }); }
+          catch (e) { postMessage({ type: 'error', text: String(e && e.message || e) }); }
+        },
+        onAbort: w => postMessage({ type: 'error', text: 'abort: ' + w })
+      };
+      const u1 = URL.createObjectURL(new Blob([m.wrapper], { type: 'text/javascript' }));
+      const u2 = URL.createObjectURL(new Blob([m.glue], { type: 'text/javascript' }));
+      importScripts(u1, u2);
+    } catch (e) { postMessage({ type: 'error', text: String(e && e.message || e) }); }
+  } else if (m.type === 'diarize') {
+    try {
+      const c = sd.config;
+      c.clustering = { numClusters: m.numClusters, threshold: m.threshold };
+      sd.setConfig(c);
+      const segs = sd.process(m.samples);
+      postMessage({ type: 'done', segments: segs || [] });
+    } catch (e) { postMessage({ type: 'error', text: String(e && e.message || e) }); }
+  }
+};
+`;
+
+/* ---------------- 기본 용어 사전 · 사후 보정 (공개 표준 용어만) ---------------- */
+const DICT_KEY = 'tinyasr.live.dict.v1';
+const SEMI_TERMS_DEFAULT = ['HBM','HBM3E','HBM4','DRAM','NAND','DDR5','LPDDR5','GAA','FinFET','TSV','CoWoS','웨이퍼','Wafer','노광','Lithography','EUV','ArF','식각','Etch','증착','CVD','ALD','PVD','CMP','이온주입','확산','클리닝','어닐링','팹','FAB','클린룸','계측','Metrology','검사','Inspection','CD-SEM','SEM','TEM','FIB','AFM','EDS','EELS','XRF','XRD','Overlay','CD','수율','Yield','결함','Defect','파티클','Particle','리페어','SPC','FDC','APC','DOE','Cpk','Lot','Reticle','Mask','Photoresist','PR','패키징','Packaging','범핑','Bumping','다이','Die','본딩','와이어본딩','하이브리드 본딩','언더필','테스트','ATE','번인'];
+const AX_TERMS_DEFAULT = ['AX','AI 전환','DX','LLM','VLM','SLM','RAG','Agent','에이전틱 AI','멀티 에이전트','MCP','API','SDK','CLI','OCR','STT','TTS','ASR','Fine-tuning','LoRA','RLHF','Embedding','Vector DB','Tokenizer','Prompt','프롬프트','Context','Hallucination','환각','Eval','Benchmark','Guardrail','Orchestration','Workflow','Pipeline','MLOps','LLMOps','GPU','NPU','TPU','ONNX','WASM','Tensor','Inference','추론','Quantization','양자화','Latency','Throughput','Token','SaaS','On-premise','온프레미스','Cloud','Docker','Kubernetes','Python','SQL','ETL','BI','Dashboard','RPA'];
+const SEMI_FIXES_DEFAULT = [['에이치비엠쓰리이','HBM3E'],['에이치비엠','HBM'],['디램','DRAM'],['낸드','NAND'],['이유브이','EUV'],['씨디셈','CD-SEM'],['씨엠피','CMP'],['씨브이디','CVD'],['에이엘디','ALD'],['피브이디','PVD'],['티이에스브이','TSV'],['티이엠','TEM'],['에스이엠','SEM'],['에프아이비','FIB'],['이디에스','EDS'],['에스피씨','SPC'],['에프디씨','FDC'],['에이피씨','APC'],['오버레이','Overlay'],['디펙','Defect'],['와이퍼','웨이퍼'],['식갑','식각'],['노강','노광'],['증차','증착']];
+const AX_FIXES_DEFAULT = [['에이엑스','AX'],['에이아이','AI'],['디엑스','DX'],['엘엘엠','LLM'],['브이엘엠','VLM'],['알에이지','RAG'],['엠씨피','MCP'],['에이피아이','API'],['오씨알','OCR'],['에스티티','STT'],['티티에스','TTS'],['에이에스알','ASR'],['지피유','GPU'],['엔피유','NPU'],['오엔엔엑스','ONNX'],['와즘','WASM'],['엠엘옵스','MLOps'],['알피에이','RPA'],['이티엘','ETL'],['비아이','BI'],['에스큐엘','SQL'],['도커','Docker'],['쿠버네티스','Kubernetes'],['파인튜닝','Fine-tuning']];
+
 /* ---------------- 상태 ---------------- */
 const state = {
-  recording: false, paused: false, fileBusy: false,
+  recording: false, paused: false, fileBusy: false, diarBusy: false,
   currentId: null,   // 자막 패널에 보이는 회의록
   activeId: null,    // 지금 마이크/파일 이벤트를 받는 회의록
   search: ''
@@ -510,6 +679,28 @@ let renamingId = null;
 let worker = null, engineReady = false, modelReady = false;
 let bootPromise = null, waitLoaded = null, bootCacheHits = 0;
 let meetings = [];
+let pendingStopDiar = null;   // 마이크 종료 직후 화자 분리할 오디오 (토글 ON일 때만)
+let fileDiar = null;         // 파일 변환 직후 화자 분리할 오디오 (토글 ON일 때만)
+let dictInputTimer = 0;
+
+/* 화자 분리 상태 */
+const diar = {
+  on: false, count: DIAR_DEFAULT_COUNT,
+  ready: false, loading: null, worker: null, assets: null, workerReady: false,
+  frac: { glue: 0, wrapper: 0, wasm: 0, data: 0 }, stage: '', detail: '', pct: 0, detailMs: 0, ms: 0, fromCache: false
+};
+
+/* 용어 사전·사후 보정 상태 */
+const dict = {
+  semi: true, ax: true, fixOn: true, rawView: false,
+  semiTerms: SEMI_TERMS_DEFAULT.slice(),
+  axTerms: AX_TERMS_DEFAULT.slice(),
+  fixRules: defaultFixRules()
+};
+
+function defaultFixRules() {
+  return SEMI_FIXES_DEFAULT.concat(AX_FIXES_DEFAULT).map(([from, to]) => ({ from, to }));
+}
 
 /* ---------------- IndexedDB 모델 캐시 ---------------- */
 let dbPromise = null;
@@ -539,13 +730,17 @@ async function idbSet(key, value) {
     catch { res(false); }
   });
 }
-async function idbClear() {
+async function idbDel(keys) {
   const db = await openDB(); if (!db) return;
   await new Promise(res => {
-    try { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).clear(); tx.oncomplete = () => res(); tx.onerror = () => res(); tx.onabort = () => res(); }
-    catch { res(); }
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite'); const st = tx.objectStore(IDB_STORE);
+      for (const k of keys) st.delete(k);
+      tx.oncomplete = () => res(); tx.onerror = () => res(); tx.onabort = () => res();
+    } catch { res(); }
   });
 }
+async function idbClear() { await idbDel(['wasm', 'vad', 'para', 'ko']); }
 
 /* ---------------- 진행률 UI ---------------- */
 const prog = { frac: { wasm: 0, vad: 0, para: 0, ko: 0 }, stage: '모델 준비 중', detail: '', badge: '준비 중', badgeKind: '' };
@@ -600,6 +795,309 @@ async function gunzipMaybe(buf) {
   if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
   if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 gzip 압축 해제를 지원하지 않아요');
   return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+/* ---------------- 용어 사전 · 사후 보정 ---------------- */
+let dictSavedTimer = 0;
+function markDictSaved(msg) {
+  $('dictSaved').textContent = msg || '저장됨';
+  clearTimeout(dictSavedTimer);
+  dictSavedTimer = setTimeout(() => { $('dictSaved').textContent = ''; }, 2200);
+}
+function parseTerms(text) {
+  const out = [], seen = new Set();
+  for (const raw of String(text || '').split(/[\n,]+/)) {
+    const t = raw.trim(); if (!t || seen.has(t)) continue;
+    seen.add(t); out.push(t);
+  }
+  return out;
+}
+function parseFixLines(text) {
+  const out = [], idx = new Map();
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim(); if (!line || line.startsWith('#')) continue;
+    let cut = line.indexOf('=');
+    if (cut < 0) cut = line.indexOf('→');
+    if (cut < 0) cut = line.indexOf('->');
+    if (cut < 0) continue;
+    const arrow = line.slice(cut, cut + 2) === '->' ? 2 : 1;
+    const from = line.slice(0, cut).trim(), to = line.slice(cut + arrow).trim();
+    if (!from || !to || from === to) continue;
+    if (idx.has(from)) out[idx.get(from)].to = to;
+    else { idx.set(from, out.length); out.push({ from, to }); }
+  }
+  return out;
+}
+function sortFixes() {
+  dict.fixSorted = dict.fixRules.slice().sort((a, b) => b.from.length - a.from.length);
+}
+function applyFixes(s) {
+  if (!dict.fixOn || !s) return s;
+  let out = s;
+  for (const r of dict.fixSorted || []) {
+    if (r.from && out.indexOf(r.from) >= 0) out = out.split(r.from).join(r.to);
+  }
+  return out;
+}
+// 문장 블록의 표시·내보내기용 텍스트 (사후 보정 적용, ‘원문 보기’면 원문 그대로)
+function blockTextOf(ws) {
+  const raw = joinWords(ws);
+  return dict.rawView ? raw : applyFixes(raw);
+}
+// 인식 힌트: 사용자가 쓴 힌트 + 켜져 있는 프리셋 용어
+function effectiveHint(userHint) {
+  const parts = [];
+  const h = String(userHint || '').trim();
+  if (h) parts.push(h);
+  if (dict.semi && dict.semiTerms.length) parts.push(dict.semiTerms.join(', '));
+  if (dict.ax && dict.axTerms.length) parts.push(dict.axTerms.join(', '));
+  return parts.join(', ');
+}
+function updateHintNote() {
+  const bits = [];
+  if (dict.semi) bits.push(`반도체 ${dict.semiTerms.length}개`);
+  if (dict.ax) bits.push(`AX·AI ${dict.axTerms.length}개`);
+  $('hintPresetNote').textContent = bits.length
+    ? `📚 힌트에 자동 포함: ${bits.join(' · ')} (아래 용어 사전에서 편집)`
+    : '📚 용어 사전 프리셋이 꺼져 있어요 — 직접 입력한 힌트만 반영됩니다';
+}
+function saveDict(quiet) {
+  try {
+    localStorage.setItem(DICT_KEY, JSON.stringify({ v: 1, semi: dict.semi, ax: dict.ax, fixOn: dict.fixOn, rawView: dict.rawView, semiTerms: dict.semiTerms, axTerms: dict.axTerms, fixRules: dict.fixRules }));
+    if (!quiet) markDictSaved('저장됨');
+  } catch (e) { console.warn('dict save failed', e); }
+}
+function loadDict() {
+  try {
+    const p = JSON.parse(localStorage.getItem(DICT_KEY) || 'null');
+    if (p && typeof p === 'object') {
+      if (typeof p.semi === 'boolean') dict.semi = p.semi;
+      if (typeof p.ax === 'boolean') dict.ax = p.ax;
+      if (typeof p.fixOn === 'boolean') dict.fixOn = p.fixOn;
+      if (typeof p.rawView === 'boolean') dict.rawView = p.rawView;
+      if (Array.isArray(p.semiTerms)) dict.semiTerms = p.semiTerms.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+      if (Array.isArray(p.axTerms)) dict.axTerms = p.axTerms.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+      if (Array.isArray(p.fixRules)) dict.fixRules = p.fixRules.filter(r => r && typeof r.from === 'string' && typeof r.to === 'string' && r.from.trim() && r.to.trim()).map(r => ({ from: r.from.trim(), to: r.to.trim() }));
+    }
+  } catch (e) { console.warn('dict load failed', e); }
+  sortFixes();
+}
+function renderDictUI(fillInputs) {
+  if (fillInputs) {
+    $('taSemi').value = dict.semiTerms.join('\n');
+    $('taAx').value = dict.axTerms.join('\n');
+    $('taFix').value = dict.fixRules.map(r => `${r.from} = ${r.to}`).join('\n');
+  }
+  for (const [id, on] of [['chipSemi', dict.semi], ['chipAx', dict.ax], ['chipFix', dict.fixOn]]) {
+    $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  $('chipSemiN').textContent = String(dict.semiTerms.length);
+  $('chipAxN').textContent = String(dict.axTerms.length);
+  $('chipFixN').textContent = String(dict.fixRules.length);
+  $('chkRaw').checked = dict.rawView;
+  $('btnRawView').setAttribute('aria-pressed', dict.rawView ? 'true' : 'false');
+  $('btnRawView').textContent = dict.rawView ? '원문 보기 ON' : '원문 보기';
+  $('dictSummary').textContent = `반도체 ${dict.semi ? 'ON' : 'OFF'} ${dict.semiTerms.length} · AX ${dict.ax ? 'ON' : 'OFF'} ${dict.axTerms.length} · 사후 보정 ${dict.fixOn ? 'ON' : 'OFF'} ${dict.fixRules.length}${dict.rawView ? ' · 원문 보기' : ''}`;
+  updateHintNote();
+}
+function onDictInput(kind) {
+  clearTimeout(dictInputTimer);
+  dictInputTimer = setTimeout(() => {
+    if (kind === 'semi') dict.semiTerms = parseTerms($('taSemi').value);
+    else if (kind === 'ax') dict.axTerms = parseTerms($('taAx').value);
+    else { dict.fixRules = parseFixLines($('taFix').value); sortFixes(); }
+    saveDict(true); renderDictUI(false);
+    if (kind !== 'semi' && kind !== 'ax') { renderTranscript(); renderMeetingList(); }
+    markDictSaved('저장됨');
+  }, 350);
+}
+function setRawView(v) {
+  dict.rawView = !!v; saveDict(true); renderDictUI(false); renderTranscript(); markDictSaved('저장됨');
+}
+
+/* ---------------- 화자 분리 모델 로딩 / 워커 ---------------- */
+function saveDiarPref() { try { localStorage.setItem(DIAR_PREF_KEY, JSON.stringify({ on: diar.on, count: diar.count })); } catch (_) {} }
+function loadDiarPref() {
+  try {
+    const p = JSON.parse(localStorage.getItem(DIAR_PREF_KEY) || 'null');
+    if (p) {
+      diar.count = ['0', '2', '3', '4'].includes(String(p.count)) ? String(p.count) : DIAR_DEFAULT_COUNT;
+      diar.on = !!p.on;
+    }
+  } catch (_) {}
+}
+function diarPctNow() {
+  if (diar.ready) return 100;
+  let t = 0, w = 0;
+  for (const k in DIAR_SIZE) { w += DIAR_SIZE[k]; t += DIAR_SIZE[k] * (diar.frac[k] || 0); }
+  return Math.round(100 * t / w);
+}
+function setDiarProgress(key, frac, detail) {
+  diar.frac[key] = Math.max(0, Math.min(1, frac || 0));
+  if (detail) diar.detail = detail;
+  diar.pct = diarPctNow();
+  updateDiarUI();
+}
+function updateDiarUI() {
+  $('diarCard').hidden = !diar.on;
+  $('btnDiar').setAttribute('aria-pressed', diar.on ? 'true' : 'false');
+  $('diarState').textContent = diar.on ? 'ON' : 'OFF';
+  $('diarPct').textContent = (diar.pct || 0) + '%';
+  $('diarProgressBar').style.width = (diar.pct || 0) + '%';
+  $('diarProgressBar').classList.toggle('done', diar.ready);
+  $('diarProgressWrap').setAttribute('aria-valuenow', String(diar.pct || 0));
+  $('diarLabel').textContent = diar.stage || '화자 분리 모델 준비 중';
+  $('diarDetail').textContent = diar.detail || `화자 분리 엔진과 모델(약 ${DIAR_TOTAL_MB} MB)을 준비하고 있어요.`;
+  $('diarHint').textContent = diar.on
+    ? `녹음·파일 변환 뒤 [화자 1]…[화자 ${diar.count === '0' ? '?' : diar.count}] 라벨을 붙여요 · 최초 1회 모델 ${DIAR_TOTAL_MB} MB 내려받아 캐시`
+    : '켜면 녹음·파일 변환 뒤 [화자 1]·[화자 2] 라벨을 붙여요 (끄면 기존과 똑같이 빠르게 동작)';
+}
+async function loadDiarAsset(key, url, asText, label) {
+  const c = await idbGet(DIAR_IDB[key]);
+  if (asText ? (c && typeof c.text === 'string') : (c && c.buf)) { setDiarProgress(key, 1); return { v: asText ? c.text : c.buf, fromCache: true }; }
+  let lastErr = null;
+  try {
+    setDiarProgress(key, 0, label + ' 내려받는 중…');
+    const buf = await fetchWithProgress(url, (g, t) => setDiarProgress(key, t ? Math.min(0.99, g / t) : 0, `${label} 내려받는 중… ${fmtMB(g)} / ${fmtMB(t)}`));
+    if (asText) {
+      const text = new TextDecoder().decode(buf);
+      await idbSet(DIAR_IDB[key], { text, savedAt: Date.now() });
+      setDiarProgress(key, 1); return { v: text, fromCache: false };
+    }
+    await idbSet(DIAR_IDB[key], { buf, savedAt: Date.now() });
+    setDiarProgress(key, 1); return { v: buf, fromCache: false };
+  } catch (e) {
+    lastErr = e; console.warn('diar asset failed:', url, e);
+    throw new Error(`${label} 불러오기 실패: ${lastErr && lastErr.message ? lastErr.message : '알 수 없음'}`);
+  }
+}
+async function loadDiarAssets() {
+  diar.frac = { glue: 0, wrapper: 0, wasm: 0, data: 0 };
+  const glue = await loadDiarAsset('glue', DIAR_SRC.glue, true, '화자 분리 엔진(JS)');
+  const wrapper = await loadDiarAsset('wrapper', DIAR_SRC.wrapper, true, '화자 분리 래퍼(JS)');
+  const wasm = await loadDiarAsset('wasm', DIAR_SRC.wasm, false, '화자 분리 엔진(WASM)');
+  const data = await loadDiarAsset('data', DIAR_SRC.data, false, '화자 분리 모델');
+  diar.fromCache = glue.fromCache && wrapper.fromCache && wasm.fromCache && data.fromCache;
+  return { glue: glue.v, wrapper: wrapper.v, wasm: wasm.v, data: data.v };
+}
+function terminateDiarWorker() {
+  if (diar.worker) { try { diar.worker.terminate(); } catch (_) {} }
+  diar.worker = null; diar.workerReady = false;
+  if (diar.pending) { const p = diar.pending; diar.pending = null; p.reject(new Error('화자 분리 작업이 중단됐어요')); }
+}
+function startDiarWorker(a) {
+  terminateDiarWorker();
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const w = new Worker(URL.createObjectURL(new Blob([DIAR_WORKER_SRC], { type: 'text/javascript' })));
+    diar.worker = w; diar.workerReady = false;
+    w.onerror = e => {
+      const err = new Error((e && e.message) || '화자 분리 워커 오류');
+      if (!settled) { settled = true; reject(err); }
+      else if (diar.pending) { const p = diar.pending; diar.pending = null; p.reject(err); }
+    };
+    w.onmessage = ev => {
+      const d = ev.data || {};
+      if (d.type === 'ready') { diar.workerReady = true; if (!settled) { settled = true; resolve(); } }
+      else if (d.type === 'done') { if (diar.pending) { const p = diar.pending; diar.pending = null; p.resolve(d.segments || []); } }
+      else if (d.type === 'error') {
+        const err = new Error(d.text || '화자 분리 오류');
+        if (!settled) { settled = true; reject(err); }
+        else if (diar.pending) { const p = diar.pending; diar.pending = null; p.reject(err); }
+      }
+    };
+    w.postMessage({ type: 'init', wasm: a.wasm, data: a.data, glue: a.glue, wrapper: a.wrapper }, [a.wasm, a.data]);
+  });
+}
+function ensureDiarModel() {
+  if (diar.ready && diar.worker && diar.workerReady) return Promise.resolve();
+  if (diar.loading) return diar.loading;
+  diar.loading = (async () => {
+    diar.ready = false; diar.stage = '화자 분리 모델 준비 중'; diar.pct = 0; diar.detail = '';
+    updateDiarUI();
+    const t0 = performance.now();
+    const a = await loadDiarAssets();
+    diar.stage = '화자 분리 엔진 초기화 중…';
+    diar.detail = '내려받은 WASM과 모델을 메모리에 올리는 중…'; updateDiarUI();
+    await startDiarWorker(a);
+    diar.ready = true; diar.pct = 100; diar.stage = '화자 분리 준비 완료';
+    diar.initMs = Math.round(performance.now() - t0);
+    diar.detail = `모델 ${DIAR_TOTAL_MB} MB · ` + (diar.fromCache ? '캐시에서 즉시 불러옴' : '내려받아 이 브라우저(IndexedDB)에 캐시함') + ` (${(diar.initMs / 1000).toFixed(1)}초) · 분석 중에는 이 탭을 닫지 마세요`;
+    updateDiarUI();
+  })().catch(e => {
+    diar.loading = null; diar.ready = false; terminateDiarWorker();
+    diar.stage = '화자 분리 준비 실패';
+    diar.detail = ((e && e.message) || String(e)) + ' — 인터넷 연결(또는 diarization 파일)을 확인해 주세요';
+    updateDiarUI();
+    throw e;
+  });
+  return diar.loading;
+}
+function setDiarOn(on) {
+  diar.on = !!on; saveDiarPref();
+  if (!diar.on) {
+    terminateDiarWorker(); diar.ready = false; diar.loading = null; diar.pct = 0; diar.stage = ''; diar.detail = '';
+    diar.frac = { glue: 0, wrapper: 0, wasm: 0, data: 0 };
+  }
+  updateDiarUI();
+  if (diar.on) ensureDiarModel().catch(e => { setPhase('화자 분리 모델을 준비하지 못했어요: ' + ((e && e.message) || e), 'err'); toast('화자 분리 모델을 준비하지 못했어요'); });
+}
+function diarizePcm(samples, countVal) {
+  return new Promise((resolve, reject) => {
+    if (!diar.worker || !diar.workerReady) { reject(new Error('화자 분리 엔진이 준비되지 않았어요')); return; }
+    const numClusters = countVal && countVal !== '0' ? parseInt(countVal, 10) : -1;
+    diar.pending = { resolve, reject };
+    diar.worker.postMessage({ type: 'diarize', samples, numClusters, threshold: DIAR_AUTO_THRESHOLD }, [samples.buffer]);
+  });
+}
+// 화자 번호를 ‘처음 말한 순서대로 화자 1, 화자 2…’로 바꾸고, 붙어 있는 같은 화자 구간을 합침
+function normalizeSegments(segs) {
+  const list = (segs || []).filter(s => s && isFinite(s.start) && isFinite(s.end) && s.end > s.start).sort((a, b) => a.start - b.start);
+  const map = new Map(); let next = 1; const out = [];
+  for (const s of list) {
+    if (!map.has(s.speaker)) map.set(s.speaker, next++);
+    out.push({ s: Math.round(s.start * 100) / 100, e: Math.round(s.end * 100) / 100, spk: map.get(s.speaker) });
+  }
+  const merged = [];
+  for (const g of out) {
+    const last = merged[merged.length - 1];
+    if (last && last.spk === g.spk && g.s - last.e <= 0.35) last.e = Math.max(last.e, g.e);
+    else merged.push({ ...g });
+  }
+  return merged;
+}
+async function runDiarization(meetingId, pcm) {
+  const m = meetings.find(x => x.id === meetingId);
+  if (!m || !pcm || !pcm.length || state.diarBusy) return;
+  state.diarBusy = true; updateControls();
+  const secs = pcm.length / SAMPLE_PER_S;
+  try {
+    if (!diar.ready || !diar.workerReady) { setPhase('화자 분리 모델 준비 중…', 'busy'); await ensureDiarModel(); }
+    const countLabel = diar.count === '0' ? '자동' : diar.count + '명';
+    setPhase(`화자 분리 분석 중… (${fmtTime(secs)} 오디오 · 화자 ${countLabel})`, 'busy');
+    const t0 = performance.now();
+    const segsRaw = await diarizePcm(pcm, diar.count);
+    const ms = Math.round(performance.now() - t0);
+    diar.lastMs = ms; diar.lastDur = secs;
+    const segs = normalizeSegments(segsRaw);
+    const n = segs.reduce((a, s) => Math.max(a, s.spk), 0);
+    const mm = meetings.find(x => x.id === meetingId);
+    if (!mm) return;
+    mm.diar = { segs, n, mode: diar.count, at: Date.now(), ms, dur: Math.round(secs * 10) / 10 };
+    mm.updatedAt = Date.now(); sortMeetings(); saveMeetings(); renderMeetingList();
+    if (state.currentId === mm.id) renderTranscript();
+    const doneWord = mm.source === 'file' ? '변환' : '저장';
+    if (n > 0) setPhase(`${doneWord} 완료 · 화자 분리 완료 — 화자 ${n}명 · [화자 1]…[화자 ${n}] 라벨을 붙였어요 (${(ms / 1000).toFixed(1)}초)`, 'ok');
+    else setPhase(`${doneWord} 완료 · 화자 분리에서 화자를 찾지 못했어요`, 'ok');
+  } catch (e) {
+    console.warn('diarization failed', e);
+    terminateDiarWorker(); diar.workerReady = false; diar.ready = false; diar.loading = null;
+    diar.stage = '화자 분리 준비 실패'; diar.detail = String((e && e.message) || e); updateDiarUI();
+    setPhase('화자 분리 실패: ' + String((e && e.message) || e).split('\n')[0] + ' — 받아쓰기 내용은 그대로 저장됐어요', 'err');
+    toast('화자 분리를 하지 못했어요 — 받아쓰기 내용은 그대로예요');
+  } finally {
+    state.diarBusy = false; updateControls();
+  }
 }
 
 async function loadWasm() {
@@ -726,7 +1224,8 @@ function onWorker(ev) {
     if (waitLoaded) { const wl = waitLoaded; waitLoaded = null; wl.rej(new Error(txt)); }
     setPhase('엔진 오류: ' + txt, 'err');
     if (state.recording && !awaitingStopped) { try { stopRecording(); } catch (_) {} }
-    if (state.fileBusy) { state.fileBusy = false; state.activeId = null; renderMeetingList(); updateControls(); }
+    if (state.fileBusy) { fileDiar = null; state.fileBusy = false; state.activeId = null; renderMeetingList(); updateControls(); }
+    if (!state.recording && !awaitingStopped) pendingStopDiar = null;
     return;
   }
   if (m.type === 'events') { handleEvents(m.ev || []); return; }
@@ -796,12 +1295,45 @@ function joinWords(ws) {
   }
   return s.trim();
 }
-function blockEl(ws, isPartial) {
+function speakerForWord(w, segs) {
+  const a = w.start, b = (typeof w.end === 'number' && w.end > a) ? w.end : a + 0.01;
+  let best = null, bestOv = 0;
+  for (const s of segs) {
+    const ov = Math.min(b, s.e) - Math.max(a, s.s);
+    if (ov > bestOv + 1e-6) { bestOv = ov; best = s.spk; }
+  }
+  if (best != null) return best;
+  let near = null, nd = 2;
+  for (const s of segs) {
+    const d = Math.min(Math.abs(a - s.e), Math.abs(s.s - b));
+    if (d < nd) { nd = d; near = s.spk; }
+  }
+  return near;
+}
+// 단어 타임스탬프와 화자 구간의 최대 겹침(overlap)으로 화자를 정하고, 화자가 바뀌는 곳에서 블록을 나눠 [화자 N] 라벨을 붙임
+function speakerBlocks(words, segs) {
+  const out = [];
+  for (const ws of splitBlocks(words)) {
+    if (!segs || !segs.length) { out.push({ spk: null, words: ws }); continue; }
+    let cur = null;
+    for (const w of ws) {
+      const sp = (w && typeof w.start === 'number') ? speakerForWord(w, segs) : null;
+      const key = sp == null ? (cur ? cur.spk : null) : sp;
+      if (!cur || cur.spk !== key) { cur = { spk: key, words: [] }; out.push(cur); }
+      cur.words.push(w);
+    }
+  }
+  return out;
+}
+function currentDiarSegs(m) { return (m && m.diar && Array.isArray(m.diar.segs) && m.diar.segs.length) ? m.diar.segs : null; }
+function blockEl(ws, isPartial, spk) {
   const div = el('div', 'blk' + (isPartial ? ' partial' : ''));
   const fw = ws.find(w => w && typeof w.start === 'number');
   const ts = el('span', 'ts', fmtTime(fw ? fw.start : 0));
-  const tx = el('span', 'tx', joinWords(ws));
-  div.append(ts, tx);
+  const bd = el('div', 'bd');
+  if (spk) bd.append(el('span', 'spk s' + (((spk - 1) % 4) + 1), `[화자 ${spk}]`));
+  bd.append(el('span', 'tx', blockTextOf(ws)));
+  div.append(ts, bd);
   return div;
 }
 function emptyState() {
@@ -814,14 +1346,14 @@ function renderTranscript() {
   const m = cur();
   $('ttl').textContent = m ? (m.title || '제목 없음') : '자막';
   const words = m ? m.words : [];
-  const blocks = splitBlocks(words);
+  const blocks = speakerBlocks(words, currentDiarSegs(m));
   const partialWords = livePartial.open.concat(livePartial.tail);
   const showPartial = (state.recording || state.fileBusy) && partialWords.length > 0;
   out.textContent = '';
   if (!blocks.length && !showPartial) { out.append(emptyState()); return; }
   const frag = document.createDocumentFragment();
-  for (const ws of blocks) frag.append(blockEl(ws, false));
-  if (showPartial) frag.append(blockEl(partialWords, true));
+  for (const b of blocks) frag.append(blockEl(b.words, false, b.spk));
+  if (showPartial) frag.append(blockEl(partialWords, true, null));
   out.append(frag);
   if (follow) out.scrollTop = out.scrollHeight;
 }
@@ -866,7 +1398,7 @@ function handleEvents(ev) {
 
 /* ---------------- 회의록 목록 UI ---------------- */
 function snippetOf(m) {
-  const t = splitBlocks(m.words).map(ws => joinWords(ws)).join(' ').trim();
+  const t = textBlocks(m).map(b => b.text).join(' ').trim();
   return t.length > 90 ? t.slice(0, 90) + '…' : t;
 }
 function meetingItem(m) {
@@ -879,7 +1411,8 @@ function meetingItem(m) {
   const ren = el('button', 'icon', '✏️'); ren.type = 'button'; ren.dataset.act = 'rename'; ren.title = '제목 수정'; ren.setAttribute('aria-label', '제목 수정');
   const del = el('button', 'icon', '🗑️'); del.type = 'button'; del.dataset.act = 'del'; del.title = '삭제'; del.setAttribute('aria-label', '삭제');
   top.append(openBtn, ren, del);
-  const meta = el('div', 'mi-meta', `${fmtDate(m.updatedAt || m.createdAt)} · ${fmtTime(m.durationSec || 0)} · ${m.source === 'file' ? '🎵 ' + (m.fileName || '파일') : '🎙️ 마이크'}`);
+  const metaText = `${fmtDate(m.updatedAt || m.createdAt)} · ${fmtTime(m.durationSec || 0)} · ${m.source === 'file' ? '🎵 ' + (m.fileName || '파일') : '🎙️ 마이크'}` + (m.diar && m.diar.n ? ` · 🗣️ 화자 ${m.diar.n}명` : '');
+  const meta = el('div', 'mi-meta', metaText);
   const snip = el('div', 'mi-snippet', snippetOf(m) || '아직 받아쓴 내용이 없어요');
   li.append(top, meta, snip);
   return li;
@@ -889,7 +1422,7 @@ function renderMeetingList() {
   const list = $('meetingList'); list.textContent = '';
   const items = meetings.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const q = state.search.trim().toLowerCase();
-  const filtered = q ? items.filter(m => ((m.title || '') + ' ' + (m.hint || '') + ' ' + joinWords(m.words)).toLowerCase().includes(q)) : items;
+  const filtered = q ? items.filter(m => ((m.title || '') + ' ' + (m.hint || '') + ' ' + textBlocks(m).map(b => b.text).join(' ')).toLowerCase().includes(q)) : items;
   $('meetingCount').textContent = q ? `${filtered.length} / ${items.length}` : String(items.length);
   if (!filtered.length) { list.append(el('li', 'mempty', q ? '검색 결과가 없어요' : '아직 저장된 회의록이 없어요')); return; }
   const frag = document.createDocumentFragment();
@@ -899,7 +1432,7 @@ function renderMeetingList() {
 
 /* ---------------- 회의록 동작 ---------------- */
 function openMeeting(id) {
-  if (state.recording || state.fileBusy) { toast('녹음·변환 중에는 다른 회의록을 열 수 없어요'); return; }
+  if (state.recording || state.fileBusy || state.diarBusy) { toast('녹음·변환·화자 분리 중에는 다른 회의록을 열 수 없어요'); return; }
   const m = meetings.find(x => x.id === id); if (!m) return;
   state.currentId = m.id; state.activeId = null;
   livePartial = { open: [], tail: [] };
@@ -910,7 +1443,7 @@ function openMeeting(id) {
   setPhase(`저장된 회의록 · ${fmtDate(m.createdAt)} · ${fmtTime(m.durationSec || 0)}`);
 }
 function newMeetingReset() {
-  if (state.recording || state.fileBusy) { toast('녹음·변환 중에는 새 회의를 시작할 수 없어요'); return; }
+  if (state.recording || state.fileBusy || state.diarBusy) { toast('녹음·변환·화자 분리 중에는 새 회의를 시작할 수 없어요'); return; }
   state.currentId = null; state.activeId = null; livePartial = { open: [], tail: [] };
   $('inTitle').value = ''; $('inHint').value = '';
   follow = true;
@@ -963,10 +1496,10 @@ function deleteMeeting(id) {
 }
 
 /* ---------------- 내보내기 ---------------- */
-function textBlocks(words) {
-  return splitBlocks(words).map(ws => {
-    const fw = ws.find(w => w && typeof w.start === 'number');
-    return { ts: fw ? fw.start : 0, text: joinWords(ws) };
+function textBlocks(m) {
+  return speakerBlocks(m.words, currentDiarSegs(m)).map(b => {
+    const fw = b.words.find(w => w && typeof w.start === 'number');
+    return { ts: fw ? fw.start : 0, spk: b.spk, text: blockTextOf(b.words) };
   });
 }
 function meetingPlain(m) {
@@ -975,8 +1508,10 @@ function meetingPlain(m) {
   L.push(`일시: ${fmtDateTime(m.createdAt)}`);
   if (m.hint) L.push(`힌트: ${m.hint}`);
   L.push(`길이: ${fmtTime(m.durationSec || 0)} · 방식: ${m.source === 'file' ? '오디오 파일 변환' + (m.fileName ? ` (${m.fileName})` : '') : '마이크'}`);
+  if (m.diar && m.diar.n) L.push(`화자 분리: 화자 ${m.diar.n}명` + (m.diar.mode === '0' ? ' (자동)' : ''));
+  if (m.diar && m.diar.n && dict.rawView) L.push('(원문 보기 — 사후 보정 전)');
   L.push('');
-  for (const b of textBlocks(m.words)) L.push(`[${fmtTime(b.ts)}] ${b.text}`);
+  for (const b of textBlocks(m)) L.push(`[${fmtTime(b.ts)}]${b.spk ? ` [화자 ${b.spk}]` : ''} ${b.text}`);
   return L.join('\n') + '\n';
 }
 function meetingMd(m) {
@@ -986,8 +1521,10 @@ function meetingMd(m) {
   if (m.hint) L.push(`- 참석자·키워드 힌트: ${m.hint}`);
   L.push(`- 길이: ${fmtTime(m.durationSec || 0)}`);
   L.push(`- 방식: ${m.source === 'file' ? '오디오 파일 변환' + (m.fileName ? ` (${m.fileName})` : '') : '마이크'}`);
+  if (m.diar && m.diar.n) L.push(`- 화자 분리: 화자 ${m.diar.n}명` + (m.diar.mode === '0' ? ' (자동)' : ''));
+  if (m.diar && m.diar.n && dict.rawView) L.push('- 원문 보기 (사후 보정 전)');
   L.push('', '## 받아쓴 내용', '');
-  for (const b of textBlocks(m.words)) L.push(`**[${fmtTime(b.ts)}]** ${b.text}`, '');
+  for (const b of textBlocks(m)) L.push(`**[${fmtTime(b.ts)}]${b.spk ? ` [화자 ${b.spk}]` : ''}** ${b.text}`, '');
   return L.join('\n') + '\n';
 }
 function copyText(text) {
@@ -1070,17 +1607,33 @@ function onChunk(x) {
     }
   }
   audioSec += x.length / SAMPLE_PER_S;
+  if (L.diar && L.pcm) {
+    const c = new Int16Array(x.length);
+    for (let i = 0; i < x.length; i++) {
+      const v = x[i] < -1 ? -1 : x[i] > 1 ? 1 : x[i];
+      c[i] = v < 0 ? Math.round(v * 32768) : Math.round(v * 32767);
+    }
+    L.pcm.push(c);
+  }
   worker.postMessage({ type: 'audio', x }, [x.buffer]);
+}
+function int16ToFloat32(chunks) {
+  let n = 0; for (const c of chunks) n += c.length;
+  const out = new Float32Array(n); let o = 0;
+  for (const c of chunks) { for (let i = 0; i < c.length; i++) out[o++] = c[i] / 32768; }
+  return out;
 }
 
 async function startRecording() {
   if (!engineReady || !modelReady) { toast('모델 준비 중이에요. 잠시만 기다려 주세요'); return; }
   if (state.recording || state.fileBusy) return;
+  if (state.diarBusy) { toast('화자 분리 분석 중이에요. 끝나면 다시 시도해 주세요'); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setPhase('이 주소에서는 마이크를 열 수 없어요 — https 또는 http://localhost로 열어 주세요', 'err');
     updateNotice(); return;
   }
   state.recording = true; state.paused = false;
+  pendingStopDiar = null; fileDiar = null;
   updateControls();
   setPhase('마이크 권한 확인 중…', 'busy');
   let rec;
@@ -1100,8 +1653,8 @@ async function startRecording() {
   meetings.unshift(m);
   state.currentId = m.id; state.activeId = m.id;
   livePartial = { open: [], tail: [] }; audioSec = 0; follow = true; awaitingStopped = false;
-  liveState = { rec, armed: false, paused: false, raw: true, peak: 0, heard: 0 };
-  worker.postMessage({ type: 'start', file: MODEL_FILE, lang: LANG, ctx: { title, description: m.hint } });
+  liveState = { rec, armed: false, paused: false, raw: true, peak: 0, heard: 0, diar: diar.on, pcm: diar.on ? [] : null };
+  worker.postMessage({ type: 'start', file: MODEL_FILE, lang: LANG, ctx: { title, description: effectiveHint(m.hint) } });
   liveState.armed = true;
   persistCurrent(); renderTranscript(); renderMeetingList(); updateControls();
   setPhase('듣는 중… 말씀하세요', 'rec');
@@ -1124,9 +1677,11 @@ function stopRecording() {
   if (!state.recording) return;
   state.recording = false; state.paused = false;
   const L = liveState; liveState = null;
+  pendingStopDiar = null;
   updateControls();
   if (!L) { finalizeStoppedMeeting(); return; }   // 마이크를 열기 전에 종료 → 세션 없음
   L.stopping = true;
+  if (L.diar && L.pcm && L.pcm.length) pendingStopDiar = { id: state.activeId, chunks: L.pcm };
   try { closeMic(L.rec); } catch (_) {}
   awaitingStopped = true;
   setPhase('마무리 중… 남은 문장을 정리하고 있어요', 'busy');
@@ -1135,7 +1690,13 @@ function stopRecording() {
 function finishStop() {
   awaitingStopped = false;
   livePartial = { open: [], tail: [] };
+  const pd = pendingStopDiar; pendingStopDiar = null;
   finalizeStoppedMeeting();
+  if (pd && pd.chunks && pd.chunks.length) {
+    const pcm = int16ToFloat32(pd.chunks);
+    pd.chunks = null;
+    runDiarization(pd.id, pcm);
+  }
 }
 function finalizeStoppedMeeting() {
   const m = meetings.find(x => x.id === state.activeId);
@@ -1150,7 +1711,9 @@ async function handleAudioFile(file) {
   if (!engineReady || !modelReady) { toast('모델 준비 중이에요. 잠시 후 다시 시도해 주세요'); return; }
   if (state.recording) { toast('녹음 중에는 파일을 올릴 수 없어요'); return; }
   if (state.fileBusy) return;
+  if (state.diarBusy) { toast('화자 분리 분석 중이에요. 끝나면 다시 시도해 주세요'); return; }
 
+  fileDiar = null; pendingStopDiar = null;
   const meta = newMeetingMeta(file.name.replace(/\.[^.]+$/, '') || defaultTitle());
   const title = meta.title;
   $('inTitle').value = title; $('inHint').value = meta.hint;
@@ -1175,9 +1738,17 @@ async function handleAudioFile(file) {
     m.durationSec = Math.round(dec.duration * 10) / 10;
     m.updatedAt = Date.now(); saveMeetings(); renderMeetingList(); updateElapsed();
     setPhase('파일 받아쓰기 시작…', 'busy');
-    worker.postMessage({ type: 'file', file: MODEL_FILE, x, lang: LANG, ctx: { title, description: m.hint } }, [x.buffer]);
+    const ctx = { title, description: effectiveHint(m.hint) };
+    if (diar.on) {
+      // 화자 분리에 쓸 PCM을 메인에도 남겨 두려고 복사본을 워커로 보냄
+      fileDiar = { id: m.id, pcm: x };
+      worker.postMessage({ type: 'file', file: MODEL_FILE, x, lang: LANG, ctx });
+    } else {
+      worker.postMessage({ type: 'file', file: MODEL_FILE, x, lang: LANG, ctx }, [x.buffer]);
+    }
   } catch (err) {
     console.warn('file decode failed', err);
+    fileDiar = null;
     state.fileBusy = false;
     if (state.activeId === m.id) state.activeId = null;
     const idx = meetings.findIndex(y => y.id === m.id);
@@ -1190,12 +1761,14 @@ async function handleAudioFile(file) {
 function finishFile(msg) {
   state.fileBusy = false;
   livePartial = { open: [], tail: [] };
+  const fd = fileDiar; fileDiar = null;
   const m = meetings.find(x => x.id === state.activeId);
   if (m) { m.updatedAt = Date.now(); sortMeetings(); saveMeetings(); }
   state.activeId = null;
   renderMeetingList(); renderTranscript(); updateControls(); updateElapsed();
   const sp = msg && msg.rtf > 0 ? (1 / msg.rtf).toFixed(1) : null;
   setPhase((sp ? `변환 완료 · 실시간보다 ${sp}배 빠름` : '변환 완료') + ' · 회의록에 저장했어요', 'ok');
+  if (fd && fd.pcm) runDiarization(fd.id, fd.pcm);
 }
 
 /* ---------------- 로컬 모델 파일 (오프라인) ---------------- */
@@ -1236,15 +1809,18 @@ async function importLocalFiles(files) {
 function updateControls() {
   const idle = engineReady && modelReady;
   const rec = state.recording;
-  $('btnStart').disabled = !idle || rec || state.fileBusy;
+  const busy = rec || state.fileBusy || state.diarBusy;
+  $('btnStart').disabled = !idle || busy;
   $('btnStart').textContent = rec ? '● 녹음 중' : '● 시작';
   $('btnPause').disabled = !rec;
   $('btnPause').textContent = state.paused ? '▶ 계속' : '⏸ 일시정지';
   $('btnPause').classList.toggle('paused', state.paused);
   $('btnStop').disabled = !rec;
-  $('audioFile').disabled = !idle || rec || state.fileBusy;
-  $('audioFileLabel').classList.toggle('disabled', !idle || rec || state.fileBusy);
-  $('btnNew').disabled = rec || state.fileBusy;
+  $('audioFile').disabled = !idle || busy;
+  $('audioFileLabel').classList.toggle('disabled', !idle || busy);
+  $('btnNew').disabled = busy;
+  $('btnDiar').disabled = rec || state.fileBusy || state.diarBusy;
+  $('selDiarCount').disabled = rec || state.fileBusy || state.diarBusy;
   $('btnStart').classList.toggle('rec', rec);
   $('recDot').classList.toggle('on', rec && !state.paused);
   $('recDot').classList.toggle('paused', rec && state.paused);
@@ -1335,6 +1911,47 @@ $('btnCopyCmd').addEventListener('click', async () => {
   toast(ok ? '명령을 복사했어요: ' + CMD_SERVE : '복사가 막혔어요 — 직접 입력해 주세요');
 });
 
+/* ---------------- 화자 분리 · 용어 사전 이벤트 ---------------- */
+$('btnDiar').addEventListener('click', () => {
+  if (state.recording || state.fileBusy || state.diarBusy) return;
+  setDiarOn(!diar.on);
+});
+$('selDiarCount').addEventListener('change', () => {
+  diar.count = $('selDiarCount').value; saveDiarPref(); updateDiarUI();
+});
+let diarResetArmed = false, diarResetTimer = 0;
+$('btnDiarReset').addEventListener('click', async () => {
+  if (state.recording || state.fileBusy || state.diarBusy) { toast('녹음·분석 중에는 삭제할 수 없어요'); return; }
+  if (!diarResetArmed) {
+    diarResetArmed = true; $('btnDiarReset').textContent = '한 번 더 누르면 삭제';
+    clearTimeout(diarResetTimer);
+    diarResetTimer = setTimeout(() => { diarResetArmed = false; $('btnDiarReset').textContent = '화자 분리 캐시 삭제'; }, 4000);
+    return;
+  }
+  diarResetArmed = false; clearTimeout(diarResetTimer); $('btnDiarReset').textContent = '화자 분리 캐시 삭제';
+  terminateDiarWorker(); diar.ready = false; diar.loading = null; diar.pct = 0; diar.stage = ''; diar.detail = '';
+  diar.frac = { glue: 0, wrapper: 0, wasm: 0, data: 0 }; diar.fromCache = false;
+  await idbDel(Object.values(DIAR_IDB));
+  updateDiarUI();
+  toast('화자 분리 캐시를 지웠어요');
+  if (diar.on) ensureDiarModel().catch(e => setPhase('화자 분리 모델을 준비하지 못했어요', 'err'));
+});
+$('chipSemi').addEventListener('click', () => { dict.semi = !dict.semi; saveDict(); renderDictUI(false); });
+$('chipAx').addEventListener('click', () => { dict.ax = !dict.ax; saveDict(); renderDictUI(false); });
+$('chipFix').addEventListener('click', () => { dict.fixOn = !dict.fixOn; saveDict(); renderDictUI(false); renderTranscript(); renderMeetingList(); });
+$('taSemi').addEventListener('input', () => onDictInput('semi'));
+$('taAx').addEventListener('input', () => onDictInput('ax'));
+$('taFix').addEventListener('input', () => onDictInput('fix'));
+$('chkRaw').addEventListener('change', () => setRawView($('chkRaw').checked));
+$('btnRawView').addEventListener('click', () => setRawView(!dict.rawView));
+$('btnDictReset').addEventListener('click', () => {
+  dict.semi = true; dict.ax = true; dict.fixOn = true; dict.rawView = false;
+  dict.semiTerms = SEMI_TERMS_DEFAULT.slice(); dict.axTerms = AX_TERMS_DEFAULT.slice(); dict.fixRules = defaultFixRules(); sortFixes();
+  try { localStorage.removeItem(DICT_KEY); } catch (_) {}
+  renderDictUI(true); renderTranscript(); renderMeetingList();
+  markDictSaved('기본값으로 되돌렸어요'); toast('용어 사전과 사후 보정을 기본값으로 되돌렸어요');
+});
+
 let resetArmed = false, resetArmedTimer = 0;
 $('btnResetCache').addEventListener('click', async () => {
   if (state.recording || state.fileBusy) { toast('녹음·변환 중에는 초기화할 수 없어요'); return; }
@@ -1368,6 +1985,11 @@ window.addEventListener('beforeunload', ev => {
 setInterval(updateElapsed, 300);
 
 /* ---------------- 시작 ---------------- */
+loadDict();
+loadDiarPref();
+$('selDiarCount').value = diar.count;
+renderDictUI(true);
+updateDiarUI();
 loadMeetings();
 renderMeetingList();
 renderTranscript();
@@ -1375,6 +1997,7 @@ updateControls();
 updateNotice();
 updateProgressUI();
 updateElapsed();
+if (diar.on) setDiarOn(true);
 boot();
 })();
 </script>
