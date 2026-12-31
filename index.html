@@ -1,0 +1,1382 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="TinyASR WASM으로 브라우저 안에서만 동작하는 실시간 한국어 마이크 받아쓰기·회의록 도구">
+<title>실시간 마이크 받아쓰기 · TinyASR</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f3f5fa; --surface:#ffffff; --surface-2:#f6f8fc; --surface-3:#eaeff7;
+  --text:#0f172a; --muted:#5b6678; --faint:#8f99aa; --line:#e0e6f0;
+  --accent:#3558f5; --accent-2:#6d7cff; --accent-soft:#e9edff; --on-accent:#ffffff;
+  --ok:#0b8a4b; --ok-soft:#e4f6ec; --danger:#d5273e; --danger-soft:#fdecef;
+  --warn-bg:#fff8e8; --warn-line:#f0cf86; --warn-text:#7a4a05;
+  --shadow:0 1px 2px rgba(15,23,42,.05), 0 10px 30px rgba(15,23,42,.06);
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0c1017; --surface:#151b25; --surface-2:#1b2230; --surface-3:#232c3c;
+    --text:#e8edf7; --muted:#9ba7ba; --faint:#6c778b; --line:#273042;
+    --accent:#7c92ff; --accent-2:#9daeff; --accent-soft:#1e2a55; --on-accent:#0c1017;
+    --ok:#3ecf8e; --ok-soft:#12301f; --danger:#ff6b7d; --danger-soft:#3a1a20;
+    --warn-bg:#2a2110; --warn-line:#5b4620; --warn-text:#f0c26a;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,system-ui,sans-serif;
+  font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  padding-bottom:env(safe-area-inset-bottom);}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.42}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.dragging{outline:3px dashed var(--accent);outline-offset:-8px}
+
+.wrap{width:100%;max-width:1200px;margin:0 auto;padding:0 16px}
+
+/* ---------- top bar ---------- */
+.topbar{background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:21px;background:var(--accent-soft);border:1px solid var(--line)}
+.brand h1{font-size:18px;line-height:1.25;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.brand .sub{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.badge{flex:none;white-space:nowrap;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted)}
+.badge.ok{color:var(--ok);background:var(--ok-soft);border-color:var(--line)}
+.badge.err{color:var(--danger);background:var(--danger-soft);border-color:var(--line)}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-top:14px;padding-bottom:10px}
+.col-main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.col-side{min-width:0}
+@media (min-width:1000px){
+  .layout{grid-template-columns:minmax(0,1fr) 330px;align-items:start}
+  .col-side{position:sticky;top:14px}
+}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);min-width:0}
+
+/* ---------- notice ---------- */
+.notice{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text);border-radius:var(--radius);padding:14px 16px;font-size:13.5px;line-height:1.65;overflow-wrap:anywhere}
+.notice h2{margin:0 0 4px;font-size:14.5px}
+.notice p{margin:4px 0}
+.notice ol{margin:8px 0 4px;padding-left:20px}
+.notice li{margin:4px 0}
+.notice code{background:rgba(127,127,127,.16);padding:1px 5px;border-radius:5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.notice .cmd{display:inline-block;margin:2px 0;padding:4px 8px}
+.notice .notice-sub{font-size:12.5px;opacity:.9}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font-weight:700;font-size:15px;white-space:nowrap;text-decoration:none;transition:transform .06s ease,background .15s ease,border-color .15s ease}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn.primary{background:linear-gradient(180deg,var(--accent-2),var(--accent));border-color:transparent;color:var(--on-accent);box-shadow:0 8px 18px -10px rgba(53,88,245,.8)}
+.btn.primary.rec{background:linear-gradient(180deg,#f06a7b,#d5273e);box-shadow:0 8px 18px -10px rgba(213,39,62,.7);opacity:1;cursor:default}
+.btn.danger{color:var(--danger);background:var(--danger-soft);border-color:var(--line)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:34px;padding:0 10px;font-size:13px;border-radius:10px;font-weight:600}
+.btn.xs{min-height:28px;padding:0 9px;font-size:12px;border-radius:8px}
+.btn.paused{background:var(--accent-soft);color:var(--accent);border-color:var(--line)}
+
+/* ---------- control card ---------- */
+.fields{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:760px){.fields{grid-template-columns:1fr 1.35fr}}
+.field{display:block;min-width:0}
+.field .lab{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;font-weight:700}
+.field input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font-size:15px;min-width:0}
+.field input::placeholder{color:var(--faint)}
+.field input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+
+.transport{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.transport .btn{min-height:52px;padding:0 6px;border-radius:13px;font-size:clamp(13.5px,3.7vw,15.5px);overflow:hidden;text-overflow:ellipsis}
+.subbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.file-btn{cursor:pointer;min-height:40px;font-size:13.5px;padding:0 12px;border-radius:10px}
+.file-btn.disabled{opacity:.42;pointer-events:none}
+.subbar .note{margin-left:auto;font-size:12px;color:var(--faint)}
+
+.statusline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.timer{display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;min-width:76px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
+.dot.on{background:var(--danger);animation:pulse 1.2s ease-in-out infinite}
+.dot.paused{background:var(--accent)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.phase{font-size:13px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+#phase[data-kind="rec"]{color:var(--ok);font-weight:700}
+#phase[data-kind="busy"]{color:var(--accent);font-weight:700}
+#phase[data-kind="ok"]{color:var(--ok);font-weight:700}
+#phase[data-kind="err"]{color:var(--danger);font-weight:700}
+
+/* ---------- model card ---------- */
+.model-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.model-name{display:flex;align-items:center;gap:8px;min-width:0;font-weight:700;font-size:13.5px}
+.pill{flex:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.pct{flex:none;font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;color:var(--muted)}
+.progress{height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin:9px 0}
+.bar{height:100%;width:0%;border-radius:inherit;background:linear-gradient(90deg,var(--accent-2),var(--accent));transition:width .25s ease}
+.bar.done{background:linear-gradient(90deg,#2fba7a,var(--ok))}
+.model-bottom{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center}
+.small{font-size:12px}
+.muted{color:var(--muted)}
+#modelDetail{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.model-actions{display:flex;flex-wrap:wrap;gap:4px 12px}
+.linkbtn{background:none;border:none;padding:4px 0;font-size:12.5px;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:2px;text-align:left;min-height:32px}
+.linkbtn.danger-link{color:var(--danger)}
+
+/* ---------- transcript ---------- */
+.t-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.t-head h2{margin:0;font-size:15px;font-weight:800;min-width:0;overflow-wrap:anywhere}
+.t-actions{display:flex;gap:6px;flex-wrap:wrap}
+.out{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:6px 12px;min-height:260px;max-height:56vh;overflow-y:auto;overscroll-behavior:contain}
+.blk{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.blk:last-child{border-bottom:none}
+.blk .ts{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;padding-top:4px;user-select:none}
+.blk .tx{font-size:16px;line-height:1.68;overflow-wrap:anywhere;white-space:pre-wrap}
+.blk.partial .tx{color:var(--muted)}
+.blk.partial .ts{color:var(--accent);font-weight:700}
+.blk.partial .tx::after{content:"▍";margin-left:2px;color:var(--accent);animation:blink 1.1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.empty{padding:34px 8px;text-align:center;color:var(--muted)}
+.empty-ico{font-size:30px;margin-bottom:8px}
+.empty-t{font-weight:800;color:var(--text);margin-bottom:4px}
+.empty-s{font-size:13px}
+
+/* ---------- meetings sidebar ---------- */
+.m-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.m-head h2{margin:0;font-size:15px;font-weight:800}
+.count{font-size:12px;font-weight:700;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);padding:2px 8px;border-radius:999px}
+.search{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);margin-bottom:10px}
+.search::placeholder{color:var(--faint)}
+.search:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:64vh;overflow-y:auto}
+.mitem{border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px;background:var(--surface-2);min-width:0}
+.mitem.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.mi-top{display:flex;align-items:center;gap:2px;min-width:0}
+.mi-open{flex:1 1 auto;min-width:0;text-align:left;background:none;border:none;padding:4px 2px;font-weight:700;font-size:14px;color:var(--text)}
+.mi-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon{flex:none;background:none;border:none;width:34px;height:34px;border-radius:8px;font-size:14px;line-height:1}
+.icon:hover{background:var(--surface-3)}
+.mi-meta{font-size:11.5px;color:var(--muted);margin:2px 2px 4px;overflow-wrap:anywhere}
+.mi-snippet{font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mi-rename{width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--accent);background:var(--surface);font-weight:700;min-width:0}
+.mi-confirm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:8px;border-radius:8px;background:var(--danger-soft);font-size:12.5px}
+.mi-confirm span{flex:1 1 auto;font-weight:700}
+.mi-confirm .btn{min-height:30px;padding:0 10px;font-size:12.5px;border-radius:8px}
+.mempty{font-size:13px;color:var(--muted);text-align:center;padding:18px 6px}
+
+/* ---------- toast & footer ---------- */
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:var(--text);color:var(--bg);font-size:13px;font-weight:700;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center;z-index:50}
+.toast.show{opacity:.94;transform:translate(-50%,0)}
+.foot{padding-bottom:40px;color:var(--faint);font-size:12px}
+.howto{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface);color:var(--muted)}
+.howto summary{cursor:pointer;font-weight:700;color:var(--muted)}
+.howto p{margin:8px 0;line-height:1.65;overflow-wrap:anywhere}
+.howto pre{margin:8px 0;overflow-x:auto;background:var(--surface-2);padding:9px 11px;border-radius:8px;font-size:12px;border:1px solid var(--line)}
+.howto code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+
+@media (max-width:420px){
+  .brand .sub{display:none}
+  .brand h1{font-size:16.5px}
+  .card{padding:14px}
+  .subbar .note{display:none}
+  .blk{grid-template-columns:38px minmax(0,1fr);column-gap:8px}
+  .blk .tx{font-size:15.5px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🎙️</div>
+      <div>
+        <h1>실시간 마이크 받아쓰기</h1>
+        <p class="sub">TinyASR WASM · 전부 이 기기에서 처리 · 오디오는 밖으로 나가지 않아요</p>
+      </div>
+    </div>
+    <span id="offlineBadge" class="badge" title="모델 캐시 상태">준비 중</span>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section class="col-main">
+
+    <div id="serveNotice" class="notice" hidden>
+      <h2>⚠️ 지금 주소(<code id="protoLabel">file://</code>)에서는 마이크가 막힐 수 있어요</h2>
+      <p>브라우저는 보통 <b>https://</b> 또는 <b>http://localhost</b> 에서만 마이크를 허용합니다. 아래처럼 로컬 서버로 여는 것이 가장 확실합니다.</p>
+      <ol>
+        <li>터미널에서 이 HTML 파일이 있는 폴더로 이동한 뒤 아래 명령을 실행하세요.<br>
+          <code class="cmd">python3 -m http.server 8765</code>
+          <button id="btnCopyCmd" class="btn xs ghost" type="button">명령 복사</button>
+        </li>
+        <li>브라우저에서 <code>http://localhost:8765/tinyasr-live-recorder.html</code> 열기</li>
+      </ol>
+      <p class="notice-sub">노트북에서 서버를 켰다면 그 노트북의 브라우저에서 <code>http://localhost:8765/…</code> 로 여세요.
+      휴대폰에서도 마이크를 쓰려면 https 주소(예: GitHub Pages)로 올리면 됩니다.</p>
+    </div>
+
+    <section class="card controls" aria-label="녹음 컨트롤">
+      <div class="fields">
+        <label class="field">
+          <span class="lab">회의 제목</span>
+          <input id="inTitle" type="text" autocomplete="off" maxlength="120" placeholder="예: 12월 4주차 AX 팀 주간회의">
+        </label>
+        <label class="field">
+          <span class="lab">참석자 · 키워드 힌트 <span class="muted" style="font-weight:500">(인식에 반영)</span></span>
+          <input id="inHint" type="text" autocomplete="off" maxlength="300" placeholder="예: 참석자 김철수·박영희, 키워드 HBM 수율, TinyASR">
+        </label>
+      </div>
+
+      <div class="transport" role="group" aria-label="녹음 버튼">
+        <button id="btnStart" class="btn primary" type="button" disabled>● 시작</button>
+        <button id="btnPause" class="btn" type="button" disabled>⏸ 일시정지</button>
+        <button id="btnStop" class="btn danger" type="button" disabled>■ 종료</button>
+      </div>
+
+      <div class="subbar">
+        <label id="audioFileLabel" class="btn ghost file-btn">🎵 오디오 파일 받아쓰기
+          <input id="audioFile" type="file" accept="audio/*,video/*" hidden disabled>
+        </label>
+        <button id="btnNew" class="btn ghost file-btn" type="button">＋ 새 회의</button>
+        <span class="note">오디오 파일을 이 창에 끌어다 놓아도 됩니다</span>
+      </div>
+
+      <div class="statusline">
+        <span class="timer"><span id="recDot" class="dot"></span><span id="elapsed">00:00</span></span>
+        <span id="phase" class="phase" role="status" aria-live="polite">모델 준비 중…</span>
+      </div>
+    </section>
+
+    <section class="card modelcard" aria-label="모델 상태">
+      <div class="model-top">
+        <div class="model-name"><span class="pill">한국어</span><span id="modelLabel">모델 준비 중</span></div>
+        <span id="modelPct" class="pct">0%</span>
+      </div>
+      <div id="progressWrap" class="progress" role="progressbar" aria-label="모델 로딩 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="progressBar" class="bar"></div>
+      </div>
+      <div class="model-bottom">
+        <span id="modelDetail" class="small muted">엔진과 한국어 모델을 준비하고 있어요.</span>
+        <span class="model-actions">
+          <button id="btnLocal" class="linkbtn" type="button">로컬 모델 파일 불러오기 (오프라인)</button>
+          <button id="btnResetCache" class="linkbtn danger-link" type="button">모델 캐시 초기화</button>
+        </span>
+      </div>
+      <input id="localFiles" type="file" multiple hidden accept=".wasm,.gz,.onnx,.tpar,.tzf">
+    </section>
+
+    <section class="card transcript-card" aria-label="자막">
+      <div class="t-head">
+        <h2 id="ttl">자막</h2>
+        <div class="t-actions">
+          <button id="btnCopy" class="btn sm ghost" type="button">전체 복사</button>
+          <button id="btnTxt" class="btn sm ghost" type="button">.txt 저장</button>
+          <button id="btnMd" class="btn sm ghost" type="button">.md 저장</button>
+        </div>
+      </div>
+      <div id="out" class="out" aria-live="polite"></div>
+    </section>
+  </section>
+
+  <aside class="col-side">
+    <section class="card meetings-card" aria-label="회의록 목록">
+      <div class="m-head">
+        <h2>회의록</h2>
+        <span id="meetingCount" class="count">0</span>
+      </div>
+      <input id="search" class="search" type="search" autocomplete="off" placeholder="제목 · 내용 검색" aria-label="회의록 검색">
+      <ul id="meetingList" class="mlist"></ul>
+    </section>
+  </aside>
+</main>
+
+<footer class="wrap foot">
+  <details class="howto">
+    <summary>여는 방법 · 오프라인 사용 · 데이터 보관</summary>
+    <p>이 HTML 파일 하나로 동작합니다. 마이크는 <b>https://</b> 또는 <b>http://localhost</b> 에서만 열립니다.
+    이 파일이 있는 폴더에서 아래 명령을 실행한 뒤,</p>
+    <pre><code>cd ~/Downloads
+python3 -m http.server 8765</code></pre>
+    <p>브라우저 주소창에 <code>http://localhost:8765/tinyasr-live-recorder.html</code> 을 입력하세요.
+    노트북에서 서버를 켰다면 그 노트북의 브라우저에서 <code>http://localhost:8765/…</code> 로 열면 됩니다.
+    휴대폰에서도 마이크를 쓰려면 https 주소(예: GitHub Pages)로 올려서 여세요.</p>
+    <p>최초 1회만 TinyASR 엔진과 한국어 모델(약 40 MB)을 내려받아 이 브라우저의 IndexedDB에 캐시합니다. 다음부터는 인터넷 없이도 열립니다.
+    인터넷이 막힌 곳에서는 <b>로컬 모델 파일 불러오기</b>로 <code>tinyasr-relaxed.wasm</code>(또는 <code>tinyasr.wasm</code>), <code>ko.tzf.gz</code>, <code>silero_vad.onnx.gz</code>, <code>tinypar.tpar.gz</code> 를 직접 골라 주세요.</p>
+    <p>오디오는 기기 밖으로 나가지 않습니다. 회의록은 이 브라우저의 localStorage에만, 모델 캐시는 IndexedDB에만 저장됩니다.
+    “모델 캐시 초기화”는 캐시만 지우며 회의록은 그대로 남습니다.</p>
+    <p>엔진·모델: <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener">TinyASR (dkaraush/tinyasr, Apache-2.0)</a> — 공식 웹 데모의 WASM 호출부를 그대로 사용합니다.</p>
+  </details>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- ================= TinyASR WASM 부트스트랩 (공식 데모 web/index.html 의 단일 스레드 경로) ================= -->
+<script id="threads-src" type="text/plain">
+// Each engine has its own memory and helpers. Single-thread instantiation of the tinyasr WebAssembly module.
+let MEM, H = 0;
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
+async function instantiate(m, name) {
+  const now = () => performance.now() / 1000;
+  const ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+  MEM = ex.memory;
+  return ex;
+}
+</script>
+
+<!-- ================= TinyASR 인식 워커 (공식 worker-src 기반, 한국어 단일 모델 + context biasing) ================= -->
+<script id="worker-src" type="text/plain">
+// Recognition worker: tinyasr (WebAssembly), one Models per downloaded model, one Session per recording.
+// All the session logic (streaming pass, re-decodes, Silero VAD, end of turn) is in the library; this only moves bytes and JSON.
+let x = null;
+const models = {};  // file -> tinyasr_models pointer
+const BEAM = 1;     // beam width of the full-context pass (1: greedy — official demo's default for wasm speed)
+let S = 0, M = 0;
+function put(b) { const p = x.tinyasr_alloc(b.length); mem().set(b, p); return [p, b.length]; }
+function cstr(s) { return put(new TextEncoder().encode(s + "\0")); }
+function free([p, n]) { x.tinyasr_dealloc(p, n); }
+function withPcm(a, f) {
+  const p = x.tinyasr_alloc(a.length * 4);
+  new Float32Array(MEM.buffer, p, a.length).set(a);
+  try { return f(p); } finally { x.tinyasr_dealloc(p, a.length * 4); }
+}
+let vad = null, para = null;
+
+function load(file, buf) {
+  if (models[file]) return;
+  const a = put(new Uint8Array(buf)), v = put(vad), err = x.tinyasr_alloc(256);
+  const m = x.tinyasr_load(a[0], a[1], v[0], v[1], err, 256);
+  free(a); free(v);
+  const e = str(err); x.tinyasr_dealloc(err, 256);
+  if (!m) throw new Error(e || "could not load " + file);
+  if (para) {
+    const pb = put(para), pe = x.tinyasr_alloc(256);
+    x.tinyasr_set_para(m, pb[0], pb[1], pe, 256);
+    free(pb); x.tinyasr_dealloc(pe, 256);
+  }
+  models[file] = m;
+}
+// A session / file takes exactly one language; without one, or with several, the library returns NULL and says why.
+function create(make, lang) {
+  const l = cstr(lang || ""), err = x.tinyasr_alloc(512);
+  mem()[err] = 0;
+  const p = make(l[0], err, 512), e = str(err);
+  free(l); x.tinyasr_dealloc(err, 512);
+  if (!p) throw new Error(e || "could not start recognition");
+  return p;
+}
+const newSession = lang => create((l, err, n) => x.tinyasr_session_new(M, l, x.tinyasr_clock(), BEAM, 0, err, n), lang);
+
+// Context biasing (include/tinyasr.h):
+//   void tinyasr_session_set_context(s, title, description, caption, score)
+//   void tinyasr_file_set_context(f, title, description, caption, score)
+// title = 회의 제목 (highest priority), description = 참석자·키워드 힌트, caption = NULL, score 1.5 (default).
+function setCtx(ptr, isFile, ctx) {
+  if (!ptr || !ctx) return;
+  const title = String(ctx.title || ""), desc = String(ctx.description || "");
+  if (!title && !desc) return;
+  const t = cstr(title), d = cstr(desc);
+  try {
+    if (isFile) x.tinyasr_file_set_context(ptr, t[0], d[0], 0, 1.5);
+    else x.tinyasr_session_set_context(ptr, t[0], d[0], 0, 1.5);
+  } finally { free(t); free(d); }
+}
+function stop() {
+  if (!S) return;
+  postMessage({ type: "events", ev: JSON.parse(str(x.tinyasr_session_finish(S))) });
+  x.tinyasr_session_free(S); S = 0;
+}
+
+onmessage = async ev => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      vad = new Uint8Array(m.vad);
+      para = m.para ? new Uint8Array(m.para) : null;
+      x = await instantiate(m, "tinyasr");
+      postMessage({ type: "ready" });
+    } else if (m.type === "model") {
+      const t = performance.now();
+      load(m.file, m.buf);
+      postMessage({ type: "loaded", file: m.file, ms: performance.now() - t });
+    } else if (m.type === "start") {
+      stop();
+      M = models[m.file];
+      S = newSession(m.lang);
+      setCtx(S, false, m.ctx);
+    } else if (m.type === "audio") {
+      if (S) postMessage({ type: "events", ev: JSON.parse(str(withPcm(m.x, p => x.tinyasr_session_push(S, p, m.x.length)))) });
+    } else if (m.type === "stop") {
+      stop(); postMessage({ type: "stopped" });
+    } else if (m.type === "file") {
+      stop();
+      const t = performance.now();
+      const totalSec = m.x.length / 16000;
+      const f = create((l, err, n) => x.tinyasr_file_new(models[m.file], l, BEAM, err, n), m.lang);
+      setCtx(f, true, m.ctx);
+      const drain = () => {
+        for (let r; (r = x.tinyasr_file_next(f));) {
+          postMessage({ type: "events", ev: [{ type: "commit", words: JSON.parse(str(r)) }] });
+          postMessage({ type: "progress", done: totalSec > 0 ? Math.min(1, x.tinyasr_file_position(f) / totalSec) : 1 });
+        }
+      };
+      for (let off = 0; off < m.x.length; off += 80000) {
+        const ch = m.x.subarray(off, Math.min(off + 80000, m.x.length));
+        withPcm(ch, p => x.tinyasr_file_push(f, p, ch.length));
+        drain();
+      }
+      x.tinyasr_file_finish(f);
+      drain();
+      const lang = str(x.tinyasr_file_lang(f));
+      x.tinyasr_file_free(f);
+      postMessage({ type: "filedone", rtf: (performance.now() - t) / 1000 / totalSec, lang });
+    }
+  } catch (err) { postMessage({ type: "error", text: String(err && err.stack || err) }); }
+};
+</script>
+
+<!-- ================= 앱 ================= -->
+<script>
+(() => {
+'use strict';
+
+/* ---------------- 공통 도우미 ---------------- */
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function fmtTime(sec) {
+  sec = Math.max(0, Number(sec) || 0);
+  const s = Math.floor(sec);
+  if (s >= 3600) return `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+  return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+}
+function fmtDate(ts) {
+  const d = new Date(ts || Date.now()), now = new Date();
+  const y = d.getFullYear() !== now.getFullYear() ? `${d.getFullYear()}. ` : '';
+  return `${y}${d.getMonth() + 1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fmtDateTime(ts) {
+  const d = new Date(ts || Date.now());
+  return `${d.getFullYear()}. ${pad(d.getMonth() + 1)}. ${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fmtMB(bytes) { return (bytes / 1048576).toFixed(1) + ' MB'; }
+
+let toastTimer = 0;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ---------------- 상수 ---------------- */
+const RAW = 'https://raw.githubusercontent.com/dkaraush/tinyasr/main/';
+const HF  = 'https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/';
+const JSD = 'https://cdn.jsdelivr.net/gh/dkaraush/tinyasr@main/';
+const URLS = {
+  wasmRelaxed: [RAW + 'web/tinyasr-relaxed.wasm', JSD + 'web/tinyasr-relaxed.wasm'],
+  wasmPlain:   [RAW + 'web/tinyasr.wasm', JSD + 'web/tinyasr.wasm'],
+  vad:  [RAW + 'models/silero_vad.onnx.gz', HF + 'models/silero_vad.onnx.gz'],
+  para: [RAW + 'models/tinypar.tpar.gz', HF + 'models/tinypar.tpar.gz'],
+  ko:   [RAW + 'models/ko.tzf.gz', HF + 'models/ko.tzf.gz']
+};
+const WEIGHTS = { wasm: 0.9, vad: 1.9, para: 0.7, ko: 37.8 };   // 진행률 바 가중치 (내려받기 MB 기준)
+const MODEL_FILE = 'ko.tzf', LANG = 'ko';
+const IDB_NAME = 'tinyasr-live-cache', IDB_STORE = 'files';
+const LS_KEY = 'tinyasr.live.meetings.v1';
+const SAMPLE_PER_S = 16000;
+const CMD_SERVE = 'python3 -m http.server 8765';
+
+/* ---------------- 상태 ---------------- */
+const state = {
+  recording: false, paused: false, fileBusy: false,
+  currentId: null,   // 자막 패널에 보이는 회의록
+  activeId: null,    // 지금 마이크/파일 이벤트를 받는 회의록
+  search: ''
+};
+let livePartial = { open: [], tail: [] };
+let audioSec = 0;
+let follow = true;
+let liveState = null;
+let awaitingStopped = false;
+let renamingId = null;
+
+let worker = null, engineReady = false, modelReady = false;
+let bootPromise = null, waitLoaded = null, bootCacheHits = 0;
+let meetings = [];
+
+/* ---------------- IndexedDB 모델 캐시 ---------------- */
+let dbPromise = null;
+function openDB() {
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('IndexedDB를 쓸 수 없어요'));
+      const rq = indexedDB.open(IDB_NAME, 1);
+      rq.onupgradeneeded = () => { const db = rq.result; if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE); };
+      rq.onsuccess = () => resolve(rq.result);
+      rq.onerror = () => reject(rq.error || new Error('IndexedDB 열기 실패'));
+    }).catch(e => { console.warn('IndexedDB:', e); return null; });
+  }
+  return dbPromise;
+}
+async function idbGet(key) {
+  const db = await openDB(); if (!db) return null;
+  return new Promise(res => {
+    try { const rq = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }
+    catch { res(null); }
+  });
+}
+async function idbSet(key, value) {
+  const db = await openDB(); if (!db) return false;
+  return new Promise(res => {
+    try { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put(value, key); tx.oncomplete = () => res(true); tx.onerror = () => res(false); tx.onabort = () => res(false); }
+    catch { res(false); }
+  });
+}
+async function idbClear() {
+  const db = await openDB(); if (!db) return;
+  await new Promise(res => {
+    try { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).clear(); tx.oncomplete = () => res(); tx.onerror = () => res(); tx.onabort = () => res(); }
+    catch { res(); }
+  });
+}
+
+/* ---------------- 진행률 UI ---------------- */
+const prog = { frac: { wasm: 0, vad: 0, para: 0, ko: 0 }, stage: '모델 준비 중', detail: '', badge: '준비 중', badgeKind: '' };
+function overallPct() {
+  let t = 0, w = 0;
+  for (const k in WEIGHTS) { w += WEIGHTS[k]; t += WEIGHTS[k] * (prog.frac[k] || 0); }
+  return Math.round(100 * t / w);
+}
+function setFrac(key, f, detail) {
+  prog.frac[key] = Math.max(prog.frac[key] || 0, Math.min(1, f || 0));
+  if (detail) prog.detail = detail;
+  updateProgressUI();
+}
+function updateProgressUI() {
+  const pct = overallPct();
+  $('progressBar').style.width = pct + '%';
+  $('progressBar').classList.toggle('done', modelReady);
+  $('progressWrap').setAttribute('aria-valuenow', String(pct));
+  $('modelPct').textContent = pct + '%';
+  $('modelLabel').textContent = prog.stage || '모델 준비 중';
+  $('modelDetail').textContent = prog.detail || '';
+  const b = $('offlineBadge');
+  b.textContent = prog.badge || '';
+  b.classList.toggle('ok', prog.badgeKind === 'ok');
+  b.classList.toggle('err', prog.badgeKind === 'err');
+}
+function setPhase(text, kind = '') {
+  const p = $('phase');
+  if (p.textContent !== text) p.textContent = text;
+  if (p.dataset.kind !== kind) p.dataset.kind = kind;
+}
+
+/* ---------------- 다운로드 / 캐시 ---------------- */
+async function fetchWithProgress(url, onP) {
+  const r = await fetch(url, { mode: 'cors' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const total = +r.headers.get('content-length') || 0;
+  if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); if (onP) onP(b.byteLength, b.byteLength); return b; }
+  const reader = r.body.getReader(); const parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.byteLength;
+    if (onP) onP(got, total || got);
+  }
+  const out = new Uint8Array(got); let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.byteLength; }
+  return out.buffer;
+}
+async function gunzipMaybe(buf) {
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 gzip 압축 해제를 지원하지 않아요');
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+async function loadWasm() {
+  const c = await idbGet('wasm');
+  if (c && c.buf) { setFrac('wasm', 1); return { buf: c.buf, fromCache: true }; }
+  let lastErr = null;
+  for (const [urls, name] of [[URLS.wasmRelaxed, 'tinyasr-relaxed.wasm'], [URLS.wasmPlain, 'tinyasr.wasm']]) {
+    for (const url of urls) {
+      try {
+        setFrac('wasm', 0, '엔진 내려받는 중… (' + name + ')');
+        const buf = await fetchWithProgress(url, (g, t) => setFrac('wasm', t ? Math.min(0.99, g / t) : 0, `엔진 내려받는 중… ${fmtMB(g)} / ${fmtMB(t)}`));
+        if (!WebAssembly.validate(buf)) { lastErr = new Error('이 브라우저는 이 WASM을 지원하지 않아요'); continue; }
+        await idbSet('wasm', { buf, savedAt: Date.now(), name });
+        setFrac('wasm', 1);
+        return { buf, fromCache: false };
+      } catch (e) { lastErr = e; console.warn('wasm fetch failed:', url, e); }
+    }
+  }
+  throw new Error('엔진 불러오기 실패: ' + (lastErr && lastErr.message ? lastErr.message : '알 수 없음'));
+}
+
+async function loadArtifact(key, urls, opts) {
+  const c = await idbGet(key);
+  if (c && c.buf) { setFrac(key, 1); return { buf: c.buf, fromCache: true }; }
+  const label = (opts && opts.label) || key;
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      setFrac(key, 0, label + ' 내려받는 중…');
+      let buf = await fetchWithProgress(url, (g, t) => setFrac(key, t ? Math.min(0.99, g / t) : 0, `${label} 내려받는 중… ${fmtMB(g)} / ${fmtMB(t)}`));
+      setFrac(key, 0.99, label + ' 압축 해제 중…');
+      if (opts && opts.decompress) buf = await gunzipMaybe(buf);
+      await idbSet(key, { buf, savedAt: Date.now() });
+      setFrac(key, 1);
+      return { buf, fromCache: false };
+    } catch (e) { lastErr = e; console.warn('fetch failed:', url, e); }
+  }
+  throw new Error(`${label} 불러오기 실패: ${lastErr && lastErr.message ? lastErr.message : '알 수 없음'}`);
+}
+
+/* ---------------- 워커 ---------------- */
+function startWorker(wasm, vad, para) {
+  if (worker) { try { worker.terminate(); } catch (_) {} worker = null; }
+  const src = URL.createObjectURL(new Blob([$('threads-src').textContent, '\n', $('worker-src').textContent], { type: 'text/javascript' }));
+  const w = new Worker(src);
+  w.onmessage = onWorker;
+  w.onerror = e => {
+    console.warn('worker error', e);
+    setPhase('작업 스레드 오류: ' + (e.message || '알 수 없음'), 'err');
+    if (waitLoaded) { const wl = waitLoaded; waitLoaded = null; wl.rej(new Error('worker error')); }
+  };
+  w.postMessage({ type: 'init', wasm, vad, para }, para ? [wasm, vad, para] : [wasm, vad]);
+  worker = w;
+  engineReady = false; modelReady = false;
+}
+
+async function boot() {
+  if (bootPromise) return bootPromise;
+  bootPromise = (async () => {
+    engineReady = false; modelReady = false; bootCacheHits = 0;
+    prog.frac = { wasm: 0, vad: 0, para: 0, ko: 0 };
+    prog.stage = '모델 준비 중'; prog.badge = '모델 준비 중'; prog.badgeKind = '';
+    prog.detail = '엔진과 한국어 모델을 준비하고 있어요 — 최초 1회만 내려받고 이후엔 캐시에서 바로 열립니다.';
+    updateProgressUI(); updateControls();
+    try {
+      const wasmR = await loadWasm(); if (wasmR.fromCache) bootCacheHits++;
+      const vadR = await loadArtifact('vad', URLS.vad, { decompress: true, label: '음성 감지(VAD)' }); if (vadR.fromCache) bootCacheHits++;
+      let paraBuf = null;
+      try {
+        const paraR = await loadArtifact('para', URLS.para, { decompress: true, label: '문단 모델(tinypar)' });
+        paraBuf = paraR.buf; if (paraR.fromCache) bootCacheHits++;
+      } catch (e) { console.warn('tinypar skipped', e); prog.frac.para = 1; updateProgressUI(); }
+
+      startWorker(wasmR.buf, vadR.buf, paraBuf);
+
+      prog.stage = '한국어 모델 준비 중';
+      const koR = await loadArtifact('ko', URLS.ko, { decompress: true, label: '한국어 모델(ko.tzf)' });
+      if (koR.fromCache) bootCacheHits++;
+      prog.detail = '한국어 모델(ko.tzf)을 메모리에 올리는 중…';
+      updateProgressUI();
+      const loaded = new Promise((res, rej) => { waitLoaded = { res, rej }; });
+      worker.postMessage({ type: 'model', file: MODEL_FILE, buf: koR.buf }, [koR.buf]);
+      await loaded;
+    } catch (e) {
+      console.warn('boot failed', e);
+      prog.stage = '모델 준비 실패';
+      prog.badge = '준비 실패'; prog.badgeKind = 'err';
+      prog.detail = (e && e.message ? e.message : String(e)) + ' — 인터넷 연결을 확인하거나 "로컬 모델 파일 불러오기"를 눌러 주세요.';
+      updateProgressUI();
+      setPhase('모델을 준비하지 못했어요. 인터넷 연결을 확인하거나 로컬 모델 파일을 불러와 주세요.', 'err');
+    }
+  })();
+  try { await bootPromise; } finally { bootPromise = null; }
+}
+
+async function reboot() {
+  if (bootPromise) { try { await bootPromise; } catch (_) {} }
+  if (worker) { try { worker.terminate(); } catch (_) {} worker = null; }
+  engineReady = false; modelReady = false; waitLoaded = null;
+  updateControls();
+  await boot();
+}
+
+function onWorker(ev) {
+  const m = ev.data;
+  if (!m || !m.type) return;
+  if (m.type === 'ready') { engineReady = true; updateControls(); return; }
+  if (m.type === 'loaded') {
+    modelReady = true;
+    prog.frac.ko = 1;
+    const hit = bootCacheHits >= 4;
+    prog.stage = '모델 준비 완료';
+    prog.badge = hit ? '오프라인 캐시 준비됨' : '모델 캐시 저장됨';
+    prog.badgeKind = 'ok';
+    prog.detail = `한국어 모델 로드 ${(m.ms / 1000).toFixed(1)}초 · ` + (hit ? '캐시 4/4에서 즉시 불러옴 — 인터넷 없이도 열려요' : '내려받아 이 브라우저에 캐시함 — 다음부터는 인터넷 없이 열려요');
+    updateProgressUI(); updateControls();
+    const wl = waitLoaded; waitLoaded = null; if (wl) wl.res();
+    if (!state.recording && !state.fileBusy) setPhase(idlePhase(), 'ok');
+    return;
+  }
+  if (m.type === 'error') {
+    console.warn('worker error:', m.text);
+    const txt = String(m.text || '').split('\n')[0];
+    if (waitLoaded) { const wl = waitLoaded; waitLoaded = null; wl.rej(new Error(txt)); }
+    setPhase('엔진 오류: ' + txt, 'err');
+    if (state.recording && !awaitingStopped) { try { stopRecording(); } catch (_) {} }
+    if (state.fileBusy) { state.fileBusy = false; state.activeId = null; renderMeetingList(); updateControls(); }
+    return;
+  }
+  if (m.type === 'events') { handleEvents(m.ev || []); return; }
+  if (m.type === 'progress') {
+    if (state.fileBusy) setPhase(`파일 받아쓰기 ${Math.round(100 * (m.done || 0))}%`, 'busy');
+    return;
+  }
+  if (m.type === 'filedone') { finishFile(m); return; }
+  if (m.type === 'stopped') { finishStop(); return; }
+}
+
+function idlePhase() {
+  if (modelReady) return '준비 완료 · ● 시작을 누르면 마이크가 켜져요';
+  return (prog.stage || '모델 준비 중') + '…';
+}
+
+/* ---------------- 회의록 저장소 (localStorage) ---------------- */
+function loadMeetings() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    meetings = Array.isArray(arr) ? arr.filter(m => m && typeof m === 'object') : [];
+    for (const m of meetings) {
+      if (!Array.isArray(m.words)) m.words = [];
+      if (!m.id) m.id = newMeetingId();
+      if (!m.title) m.title = '제목 없음';
+      if (!m.createdAt) m.createdAt = Date.now();
+      if (!m.updatedAt) m.updatedAt = m.createdAt;
+    }
+  } catch (e) { console.warn('meetings load failed', e); meetings = []; }
+}
+function saveMeetings() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(meetings)); return true; }
+  catch (e) { console.warn('meetings save failed', e); toast('저장 공간이 부족해 회의록을 저장하지 못했어요'); return false; }
+}
+function sortMeetings() { meetings.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); }
+function newMeetingId() { return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function defaultTitle() { const d = new Date(); return `회의록 ${d.getMonth() + 1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+const cur = () => meetings.find(m => m.id === state.currentId) || null;
+// 새 회의의 제목·힌트: 입력칸이 비었거나, 보고 있던 회의록의 값 그대로라면(사용자가 고치지 않음) 새 기본값을 쓴다.
+function newMeetingMeta(titleDefault) {
+  const viewed = cur();
+  const t = $('inTitle').value.trim(), h = $('inHint').value.trim();
+  const title = (!t || (viewed && t === (viewed.title || '').trim())) ? titleDefault : t;
+  const hint = (viewed && h === (viewed.hint || '').trim()) ? '' : h;
+  return { title, hint };
+}
+
+/* ---------------- 문장 블록 & 렌더 ---------------- */
+function splitBlocks(words) {
+  const blocks = []; let curB = [];
+  for (const w of words || []) {
+    const t = w && w.text;
+    if (t === '\n' || t === '\n\n' || t === '\n\n\n') { if (curB.length) { blocks.push(curB); curB = []; } continue; }
+    curB.push(w);
+  }
+  if (curB.length) blocks.push(curB);
+  return blocks;
+}
+function joinWords(ws) {
+  let s = '';
+  for (let i = 0; i < ws.length; i++) {
+    const w = ws[i];
+    if (!w || typeof w.text !== 'string') continue;
+    if (i > 0 && !w.join) s += ' ';
+    s += w.text;
+  }
+  return s.trim();
+}
+function blockEl(ws, isPartial) {
+  const div = el('div', 'blk' + (isPartial ? ' partial' : ''));
+  const fw = ws.find(w => w && typeof w.start === 'number');
+  const ts = el('span', 'ts', fmtTime(fw ? fw.start : 0));
+  const tx = el('span', 'tx', joinWords(ws));
+  div.append(ts, tx);
+  return div;
+}
+function emptyState() {
+  const d = el('div', 'empty');
+  d.append(el('div', 'empty-ico', '🎙️'), el('div', 'empty-t', '받아쓴 내용이 여기에 표시됩니다'), el('div', 'empty-s', '● 시작을 눌러 마이크로 말하거나, 오디오 파일을 올려 보세요.'));
+  return d;
+}
+function renderTranscript() {
+  const out = $('out');
+  const m = cur();
+  $('ttl').textContent = m ? (m.title || '제목 없음') : '자막';
+  const words = m ? m.words : [];
+  const blocks = splitBlocks(words);
+  const partialWords = livePartial.open.concat(livePartial.tail);
+  const showPartial = (state.recording || state.fileBusy) && partialWords.length > 0;
+  out.textContent = '';
+  if (!blocks.length && !showPartial) { out.append(emptyState()); return; }
+  const frag = document.createDocumentFragment();
+  for (const ws of blocks) frag.append(blockEl(ws, false));
+  if (showPartial) frag.append(blockEl(partialWords, true));
+  out.append(frag);
+  if (follow) out.scrollTop = out.scrollHeight;
+}
+
+/* ---------------- 기록 이벤트 ---------------- */
+let saveTimer = 0;
+function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveActive, 400); }
+function saveActive() {
+  const m = meetings.find(x => x.id === state.activeId) || cur();
+  if (!m) return;
+  if (state.recording) m.durationSec = Math.round(audioSec * 10) / 10;
+  m.updatedAt = Date.now();
+  sortMeetings(); saveMeetings(); renderMeetingList();
+}
+function persistCurrent() {
+  const m = cur(); if (!m) return;
+  m.updatedAt = Date.now();
+  sortMeetings(); saveMeetings(); renderMeetingList();
+}
+function handleEvents(ev) {
+  const m = meetings.find(x => x.id === state.activeId);
+  if (!m) return;
+  let changed = false;
+  for (const e of ev) {
+    if (!e || !e.type) continue;
+    if (e.type === 'commit' && Array.isArray(e.words)) {
+      m.words.push(...e.words); livePartial.open = []; livePartial.tail = []; changed = true;
+    } else if (e.type === 'replace' && Array.isArray(e.words)) {
+      m.words = e.words.slice(); livePartial.open = []; livePartial.tail = []; changed = true;
+    } else if (e.type === 'partial') {
+      livePartial.open = Array.isArray(e.open) ? e.open : [];
+      livePartial.tail = Array.isArray(e.tail) ? e.tail : [];
+      changed = true;
+    } else if (e.type === 'eou') {
+      // 문장 끝(end-of-turn) 신호. 문장 끝 여부는 partial의 tail(…/…표시)에 이미 반영되므로 따로 그리지 않는다.
+    }
+  }
+  if (!changed) return;
+  if (state.currentId === m.id) renderTranscript();
+  if (state.recording || state.fileBusy) scheduleSave();
+}
+
+/* ---------------- 회의록 목록 UI ---------------- */
+function snippetOf(m) {
+  const t = splitBlocks(m.words).map(ws => joinWords(ws)).join(' ').trim();
+  return t.length > 90 ? t.slice(0, 90) + '…' : t;
+}
+function meetingItem(m) {
+  const li = el('li', 'mitem' + (m.id === state.currentId ? ' active' : ''));
+  li.dataset.id = m.id;
+  const top = el('div', 'mi-top');
+  const openBtn = el('button', 'mi-open'); openBtn.type = 'button'; openBtn.dataset.act = 'open';
+  const t = el('span', 'mi-title', m.title || '제목 없음'); t.title = m.title || '';
+  openBtn.append(t);
+  const ren = el('button', 'icon', '✏️'); ren.type = 'button'; ren.dataset.act = 'rename'; ren.title = '제목 수정'; ren.setAttribute('aria-label', '제목 수정');
+  const del = el('button', 'icon', '🗑️'); del.type = 'button'; del.dataset.act = 'del'; del.title = '삭제'; del.setAttribute('aria-label', '삭제');
+  top.append(openBtn, ren, del);
+  const meta = el('div', 'mi-meta', `${fmtDate(m.updatedAt || m.createdAt)} · ${fmtTime(m.durationSec || 0)} · ${m.source === 'file' ? '🎵 ' + (m.fileName || '파일') : '🎙️ 마이크'}`);
+  const snip = el('div', 'mi-snippet', snippetOf(m) || '아직 받아쓴 내용이 없어요');
+  li.append(top, meta, snip);
+  return li;
+}
+function renderMeetingList() {
+  if (renamingId) return;
+  const list = $('meetingList'); list.textContent = '';
+  const items = meetings.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const q = state.search.trim().toLowerCase();
+  const filtered = q ? items.filter(m => ((m.title || '') + ' ' + (m.hint || '') + ' ' + joinWords(m.words)).toLowerCase().includes(q)) : items;
+  $('meetingCount').textContent = q ? `${filtered.length} / ${items.length}` : String(items.length);
+  if (!filtered.length) { list.append(el('li', 'mempty', q ? '검색 결과가 없어요' : '아직 저장된 회의록이 없어요')); return; }
+  const frag = document.createDocumentFragment();
+  for (const m of filtered) frag.append(meetingItem(m));
+  list.append(frag);
+}
+
+/* ---------------- 회의록 동작 ---------------- */
+function openMeeting(id) {
+  if (state.recording || state.fileBusy) { toast('녹음·변환 중에는 다른 회의록을 열 수 없어요'); return; }
+  const m = meetings.find(x => x.id === id); if (!m) return;
+  state.currentId = m.id; state.activeId = null;
+  livePartial = { open: [], tail: [] };
+  $('inTitle').value = m.title || '';
+  $('inHint').value = m.hint || '';
+  follow = true;
+  renderTranscript(); renderMeetingList(); updateControls(); updateElapsed();
+  setPhase(`저장된 회의록 · ${fmtDate(m.createdAt)} · ${fmtTime(m.durationSec || 0)}`);
+}
+function newMeetingReset() {
+  if (state.recording || state.fileBusy) { toast('녹음·변환 중에는 새 회의를 시작할 수 없어요'); return; }
+  state.currentId = null; state.activeId = null; livePartial = { open: [], tail: [] };
+  $('inTitle').value = ''; $('inHint').value = '';
+  follow = true;
+  renderTranscript(); renderMeetingList(); updateControls(); updateElapsed();
+  setPhase(idlePhase(), modelReady ? 'ok' : '');
+}
+function beginRename(li, m) {
+  if (renamingId) return;
+  renamingId = m.id;
+  const t = li.querySelector('.mi-title'); if (!t) { renamingId = null; return; }
+  const inp = el('input', 'mi-rename'); inp.type = 'text'; inp.value = m.title || ''; inp.maxLength = 120; inp.setAttribute('aria-label', '회의록 제목');
+  t.replaceWith(inp);
+  inp.focus(); inp.select();
+  let finished = false;
+  const done = commit => {
+    if (finished) return; finished = true;
+    renamingId = null;
+    const v = inp.value.trim();
+    if (commit && v && v !== m.title) {
+      m.title = v; m.updatedAt = Date.now();
+      sortMeetings(); saveMeetings();
+      if (state.currentId === m.id) { $('inTitle').value = v; $('ttl').textContent = v; }
+    }
+    renderMeetingList(); renderTranscript();
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); done(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); done(false); }
+  });
+  inp.addEventListener('blur', () => done(true));
+}
+function showDeleteConfirm(li) {
+  const old = li.querySelector('.mi-confirm'); if (old) old.remove();
+  const c = el('div', 'mi-confirm');
+  c.append(el('span', '', '이 회의록을 삭제할까요?'));
+  const yes = el('button', 'btn danger', '삭제'); yes.type = 'button'; yes.dataset.act = 'del-yes';
+  const no = el('button', 'btn', '취소'); no.type = 'button'; no.dataset.act = 'del-no';
+  c.append(yes, no); li.append(c);
+}
+function deleteMeeting(id) {
+  const idx = meetings.findIndex(x => x.id === id); if (idx < 0) return;
+  meetings.splice(idx, 1); saveMeetings();
+  if (state.currentId === id) {
+    state.currentId = null; state.activeId = null; livePartial = { open: [], tail: [] };
+    $('inTitle').value = ''; $('inHint').value = '';
+    renderTranscript(); updateElapsed();
+  }
+  renderMeetingList(); updateControls();
+  toast('회의록을 삭제했어요');
+}
+
+/* ---------------- 내보내기 ---------------- */
+function textBlocks(words) {
+  return splitBlocks(words).map(ws => {
+    const fw = ws.find(w => w && typeof w.start === 'number');
+    return { ts: fw ? fw.start : 0, text: joinWords(ws) };
+  });
+}
+function meetingPlain(m) {
+  const L = [];
+  L.push(m.title || '제목 없음');
+  L.push(`일시: ${fmtDateTime(m.createdAt)}`);
+  if (m.hint) L.push(`힌트: ${m.hint}`);
+  L.push(`길이: ${fmtTime(m.durationSec || 0)} · 방식: ${m.source === 'file' ? '오디오 파일 변환' + (m.fileName ? ` (${m.fileName})` : '') : '마이크'}`);
+  L.push('');
+  for (const b of textBlocks(m.words)) L.push(`[${fmtTime(b.ts)}] ${b.text}`);
+  return L.join('\n') + '\n';
+}
+function meetingMd(m) {
+  const L = [];
+  L.push(`# ${m.title || '제목 없음'}`, '');
+  L.push(`- 일시: ${fmtDateTime(m.createdAt)}`);
+  if (m.hint) L.push(`- 참석자·키워드 힌트: ${m.hint}`);
+  L.push(`- 길이: ${fmtTime(m.durationSec || 0)}`);
+  L.push(`- 방식: ${m.source === 'file' ? '오디오 파일 변환' + (m.fileName ? ` (${m.fileName})` : '') : '마이크'}`);
+  L.push('', '## 받아쓴 내용', '');
+  for (const b of textBlocks(m.words)) L.push(`**[${fmtTime(b.ts)}]** ${b.text}`, '');
+  return L.join('\n') + '\n';
+}
+function copyText(text) {
+  return new Promise(async resolve => {
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); resolve(true); return; } } catch (_) {}
+    try {
+      const ta = document.createElement('textarea'); ta.value = text;
+      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.opacity = '0';
+      document.body.append(ta); ta.focus(); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); resolve(!!ok);
+    } catch (_) { resolve(false); }
+  });
+}
+function safeName(s) { return String(s || '회의록').replace(/[\\/:*?"<>|\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || '회의록'; }
+function stamp() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`; }
+function downloadText(name, text, mime) {
+  const blob = new Blob([text], { type: mime + ';charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+/* ---------------- 마이크 ---------------- */
+const MicProc = `class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.t=0;this.p=0;this.q=0;this.o=[]}
+process(i){const c=i[0][0];if(!c)return true;const r=this.r,n=c.length,x=new Float32Array(n);
+for(let j=0;j<n;j++){const a=j>0?c[j-1]:this.p,b=c[j],d=j+1<n?c[j+1]:c[j];x[j]=r>=2?(a+b+d)/3:b}
+let t=this.t;while(t<n-1){const k=Math.floor(t),f=t-k,a=k<0?this.q:x[k];this.o.push(a+(x[k+1]-a)*f);t+=r}
+this.t=t-n;this.p=c[n-1];this.q=x[n-1];
+if(this.o.length>=640){const o=Float32Array.from(this.o);this.o=[];this.port.postMessage(o,[o.buffer])}return true}}
+registerProcessor("p",P)`;
+
+// 기기 고유 샘플레이트로 열고(16 kHz AudioContext는 일부 기기에서 무음) 워클렛에서 16 kHz로 리샘플, 40 ms 조각으로 onChunk.
+// raw: 브라우저의 에코/소음/게인 처리를 끈 원음(모델 학습 조건과 같음). 문제가 있으면 기본 처리로 다시 연다.
+async function openMic(raw, onChunk) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('이 브라우저에서는 마이크를 쓸 수 없어요');
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: raw ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : true });
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  if (!ctx.audioWorklet) { try { stream.getTracks().forEach(t => t.stop()); } catch (_) {} throw new Error('이 브라우저는 AudioWorklet을 지원하지 않아요'); }
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([MicProc], { type: 'text/javascript' })));
+  const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, 'p');
+  node.port.onmessage = ev => onChunk(ev.data);
+  const sink = ctx.createGain(); sink.gain.value = 0;
+  src.connect(node); node.connect(sink); sink.connect(ctx.destination);
+  if (ctx.state === 'suspended') await ctx.resume();
+  return { stream, ctx, node, src, sink };
+}
+function closeMic(m) {
+  if (!m) return;
+  try { m.stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+  try { m.ctx.close(); } catch (_) {}
+}
+function micErrorText(err) {
+  const n = (err && err.name) || '';
+  if (n === 'NotAllowedError' || n === 'SecurityError') return '마이크 권한이 필요해요 — 주소창 왼쪽 사이트 설정에서 마이크를 "허용"으로 바꿔 주세요';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return '마이크를 찾지 못했어요 — 마이크가 연결되어 있는지 확인해 주세요';
+  if (n === 'NotReadableError') return '다른 앱이 마이크를 쓰고 있어요 — 잠시 후 다시 시도해 주세요';
+  return '마이크를 열지 못했어요: ' + ((err && err.message) || n || '알 수 없음');
+}
+
+function onChunk(x) {
+  const L = liveState;
+  if (!L || !L.armed || L.paused || L.stopping) return;
+  if (L.raw) {
+    let pk = 0;
+    for (let i = 0; i < x.length; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > pk) pk = v; }
+    if (pk > L.peak) L.peak = pk;
+    L.heard += x.length;
+    if (L.heard >= 2 * SAMPLE_PER_S && L.peak < 0.001) {
+      // 2초 동안 거의 무음: 브라우저의 자동 게인 등 기본 처리를 켠 설정으로 다시 연다 (공식 데모와 같은 방식)
+      L.raw = false; L.heard = 0; L.peak = 0;
+      try { closeMic(L.rec); } catch (_) {}
+      setPhase('마이크 소리가 거의 없어 입력 장치를 다시 여는 중…', 'busy');
+      openMic(false, onChunk).then(r => {
+        if (liveState === L) {
+          L.rec = r;
+          if (state.recording) setPhase(state.paused ? '일시정지됨 · 계속을 누르면 이어서 들어요' : '듣는 중… 말씀하세요', state.paused ? 'busy' : 'rec');
+        } else closeMic(r);
+      }).catch(err => setPhase(micErrorText(err), 'err'));
+    }
+  }
+  audioSec += x.length / SAMPLE_PER_S;
+  worker.postMessage({ type: 'audio', x }, [x.buffer]);
+}
+
+async function startRecording() {
+  if (!engineReady || !modelReady) { toast('모델 준비 중이에요. 잠시만 기다려 주세요'); return; }
+  if (state.recording || state.fileBusy) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setPhase('이 주소에서는 마이크를 열 수 없어요 — https 또는 http://localhost로 열어 주세요', 'err');
+    updateNotice(); return;
+  }
+  state.recording = true; state.paused = false;
+  updateControls();
+  setPhase('마이크 권한 확인 중…', 'busy');
+  let rec;
+  try {
+    rec = await openMic(true, onChunk);
+  } catch (err) {
+    state.recording = false; updateControls();
+    setPhase(micErrorText(err), 'err');
+    return;
+  }
+  if (!state.recording) { closeMic(rec); return; }   // 마이크를 여는 사이에 종료를 눌렀음
+
+  const meta = newMeetingMeta(defaultTitle());
+  const title = meta.title;
+  $('inTitle').value = title; $('inHint').value = meta.hint;
+  const m = { id: newMeetingId(), title, hint: meta.hint, createdAt: Date.now(), updatedAt: Date.now(), source: 'mic', fileName: null, durationSec: 0, words: [] };
+  meetings.unshift(m);
+  state.currentId = m.id; state.activeId = m.id;
+  livePartial = { open: [], tail: [] }; audioSec = 0; follow = true; awaitingStopped = false;
+  liveState = { rec, armed: false, paused: false, raw: true, peak: 0, heard: 0 };
+  worker.postMessage({ type: 'start', file: MODEL_FILE, lang: LANG, ctx: { title, description: m.hint } });
+  liveState.armed = true;
+  persistCurrent(); renderTranscript(); renderMeetingList(); updateControls();
+  setPhase('듣는 중… 말씀하세요', 'rec');
+}
+
+function togglePause() {
+  if (!state.recording) return;
+  state.paused = !state.paused;
+  const L = liveState;
+  if (L) {
+    L.paused = state.paused;
+    try { if (state.paused) L.rec.ctx.suspend(); else L.rec.ctx.resume(); } catch (_) {}
+  }
+  updateControls();
+  if (state.paused) setPhase('일시정지됨 · ▶ 계속을 누르면 이어서 들어요', 'busy');
+  else setPhase('듣는 중… 말씀하세요', 'rec');
+}
+
+function stopRecording() {
+  if (!state.recording) return;
+  state.recording = false; state.paused = false;
+  const L = liveState; liveState = null;
+  updateControls();
+  if (!L) { finalizeStoppedMeeting(); return; }   // 마이크를 열기 전에 종료 → 세션 없음
+  L.stopping = true;
+  try { closeMic(L.rec); } catch (_) {}
+  awaitingStopped = true;
+  setPhase('마무리 중… 남은 문장을 정리하고 있어요', 'busy');
+  worker.postMessage({ type: 'stop' });
+}
+function finishStop() {
+  awaitingStopped = false;
+  livePartial = { open: [], tail: [] };
+  finalizeStoppedMeeting();
+}
+function finalizeStoppedMeeting() {
+  const m = meetings.find(x => x.id === state.activeId);
+  if (m) { m.durationSec = Math.round(audioSec * 10) / 10; m.updatedAt = Date.now(); sortMeetings(); saveMeetings(); }
+  state.activeId = null;
+  renderMeetingList(); renderTranscript(); updateControls(); updateElapsed();
+  if (m) setPhase(`저장됨 · ${m.title} (${fmtTime(m.durationSec)})`, 'ok'); else setPhase('중지됨');
+}
+
+/* ---------------- 오디오 파일 변환 ---------------- */
+async function handleAudioFile(file) {
+  if (!engineReady || !modelReady) { toast('모델 준비 중이에요. 잠시 후 다시 시도해 주세요'); return; }
+  if (state.recording) { toast('녹음 중에는 파일을 올릴 수 없어요'); return; }
+  if (state.fileBusy) return;
+
+  const meta = newMeetingMeta(file.name.replace(/\.[^.]+$/, '') || defaultTitle());
+  const title = meta.title;
+  $('inTitle').value = title; $('inHint').value = meta.hint;
+  const m = { id: newMeetingId(), title, hint: meta.hint, createdAt: Date.now(), updatedAt: Date.now(), source: 'file', fileName: file.name, durationSec: 0, words: [] };
+  meetings.unshift(m);
+  state.currentId = m.id; state.activeId = m.id;
+  livePartial = { open: [], tail: [] }; follow = true;
+  state.fileBusy = true; updateControls();
+  renderMeetingList(); renderTranscript();
+  setPhase(`오디오 파일 읽는 중… (${file.name})`, 'busy');
+
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const tmp = new AC();
+    let dec;
+    try { dec = await tmp.decodeAudioData(await file.arrayBuffer()); } finally { try { tmp.close(); } catch (_) {} }
+    if (!dec || !(dec.duration > 0)) throw new Error('길이가 0인 오디오예요');
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const off = new OAC(1, Math.max(1, Math.ceil(dec.duration * SAMPLE_PER_S)), SAMPLE_PER_S);
+    const src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start();
+    const x = (await off.startRendering()).getChannelData(0).slice();
+    m.durationSec = Math.round(dec.duration * 10) / 10;
+    m.updatedAt = Date.now(); saveMeetings(); renderMeetingList(); updateElapsed();
+    setPhase('파일 받아쓰기 시작…', 'busy');
+    worker.postMessage({ type: 'file', file: MODEL_FILE, x, lang: LANG, ctx: { title, description: m.hint } }, [x.buffer]);
+  } catch (err) {
+    console.warn('file decode failed', err);
+    state.fileBusy = false;
+    if (state.activeId === m.id) state.activeId = null;
+    const idx = meetings.findIndex(y => y.id === m.id);
+    if (idx >= 0 && m.words.length === 0) meetings.splice(idx, 1);
+    if (state.currentId === m.id) { state.currentId = null; $('inTitle').value = ''; $('inHint').value = ''; }
+    saveMeetings(); renderMeetingList(); renderTranscript(); updateControls(); updateElapsed();
+    setPhase('오디오를 읽지 못했어요: ' + ((err && err.message) || err), 'err');
+  }
+}
+function finishFile(msg) {
+  state.fileBusy = false;
+  livePartial = { open: [], tail: [] };
+  const m = meetings.find(x => x.id === state.activeId);
+  if (m) { m.updatedAt = Date.now(); sortMeetings(); saveMeetings(); }
+  state.activeId = null;
+  renderMeetingList(); renderTranscript(); updateControls(); updateElapsed();
+  const sp = msg && msg.rtf > 0 ? (1 / msg.rtf).toFixed(1) : null;
+  setPhase((sp ? `변환 완료 · 실시간보다 ${sp}배 빠름` : '변환 완료') + ' · 회의록에 저장했어요', 'ok');
+}
+
+/* ---------------- 로컬 모델 파일 (오프라인) ---------------- */
+async function importLocalFiles(files) {
+  if (state.recording || state.fileBusy) { toast('녹음·변환 중에는 바꿀 수 없어요'); return; }
+  const got = {};
+  try {
+    for (const f of files) {
+      const n = f.name.toLowerCase();
+      if (n.endsWith('.wasm')) {
+        const buf = await f.arrayBuffer();
+        if (!WebAssembly.validate(buf)) { toast(`${f.name} — 이 브라우저에서 실행할 수 없는 wasm이에요`); continue; }
+        if (!got.wasm || n.includes('relaxed')) got.wasm = { buf, name: f.name };
+      } else if (n.endsWith('.onnx') || n.endsWith('.onnx.gz')) {
+        got.vad = { buf: await gunzipMaybe(await f.arrayBuffer()) };
+      } else if (n.includes('.tpar')) {
+        got.para = { buf: await gunzipMaybe(await f.arrayBuffer()) };
+      } else if (n.endsWith('.tzf') || n.endsWith('.tzf.gz')) {
+        got.ko = { buf: await gunzipMaybe(await f.arrayBuffer()) };
+      }
+    }
+  } catch (e) { toast('파일을 읽지 못했어요: ' + ((e && e.message) || e)); return; }
+  const missing = [];
+  if (!got.wasm) missing.push('tinyasr-relaxed.wasm(또는 tinyasr.wasm)');
+  if (!got.vad) missing.push('silero_vad.onnx.gz');
+  if (!got.ko) missing.push('ko.tzf.gz');
+  if (missing.length) { toast('빠진 파일: ' + missing.join(', ')); return; }
+  const now = Date.now();
+  await idbSet('wasm', { buf: got.wasm.buf, savedAt: now, name: got.wasm.name, local: true });
+  await idbSet('vad', { buf: got.vad.buf, savedAt: now, local: true });
+  if (got.para) await idbSet('para', { buf: got.para.buf, savedAt: now, local: true });
+  await idbSet('ko', { buf: got.ko.buf, savedAt: now, local: true });
+  toast(got.para ? '로컬 파일 4개로 모델을 준비할게요' : '로컬 파일로 준비할게요 (tinypar 없이)');
+  await reboot();
+}
+
+/* ---------------- UI 갱신 ---------------- */
+function updateControls() {
+  const idle = engineReady && modelReady;
+  const rec = state.recording;
+  $('btnStart').disabled = !idle || rec || state.fileBusy;
+  $('btnStart').textContent = rec ? '● 녹음 중' : '● 시작';
+  $('btnPause').disabled = !rec;
+  $('btnPause').textContent = state.paused ? '▶ 계속' : '⏸ 일시정지';
+  $('btnPause').classList.toggle('paused', state.paused);
+  $('btnStop').disabled = !rec;
+  $('audioFile').disabled = !idle || rec || state.fileBusy;
+  $('audioFileLabel').classList.toggle('disabled', !idle || rec || state.fileBusy);
+  $('btnNew').disabled = rec || state.fileBusy;
+  $('btnStart').classList.toggle('rec', rec);
+  $('recDot').classList.toggle('on', rec && !state.paused);
+  $('recDot').classList.toggle('paused', rec && state.paused);
+}
+function updateElapsed() {
+  const m = cur();
+  $('elapsed').textContent = fmtTime(state.recording ? audioSec : (m ? m.durationSec || 0 : 0));
+}
+function updateNotice() {
+  const insecure = location.protocol === 'file:' || !window.isSecureContext;
+  $('serveNotice').hidden = !insecure;
+  $('protoLabel').textContent = location.protocol === 'file:' ? 'file://' : (location.protocol + '//' + (location.host || '…'));
+}
+
+let metaTimer = 0;
+function onMetaInput() {
+  const m = cur(); if (!m) return;
+  m.title = $('inTitle').value.trim() || '제목 없음';
+  m.hint = $('inHint').value.trim();
+  m.updatedAt = Date.now();
+  $('ttl').textContent = m.title;
+  clearTimeout(metaTimer);
+  metaTimer = setTimeout(() => { sortMeetings(); saveMeetings(); renderMeetingList(); }, 350);
+}
+
+function handleDrop(fs) {
+  if (!fs || !fs.length) return;
+  const modelExt = /\.(wasm|gz|onnx|tpar|tzf|bin)$/i;
+  const audioExt = /\.(mp3|wav|m4a|aac|ogg|flac|webm|mp4|mov|mkv)$/i;
+  const models = fs.filter(f => modelExt.test(f.name) && !/\.(mp3|wav)$/i.test(f.name));
+  const audio = fs.find(f => (f.type && (f.type.startsWith('audio/') || f.type.startsWith('video/'))) || audioExt.test(f.name));
+  if (models.length) { importLocalFiles(models); return; }
+  if (audio) handleAudioFile(audio);
+}
+
+/* ---------------- 이벤트 연결 ---------------- */
+$('btnStart').addEventListener('click', startRecording);
+$('btnPause').addEventListener('click', togglePause);
+$('btnStop').addEventListener('click', stopRecording);
+$('btnNew').addEventListener('click', newMeetingReset);
+$('audioFile').addEventListener('change', () => {
+  const f = $('audioFile').files && $('audioFile').files[0];
+  $('audioFile').value = '';
+  if (f) handleAudioFile(f);
+});
+$('btnLocal').addEventListener('click', () => $('localFiles').click());
+$('localFiles').addEventListener('change', () => {
+  const fs = Array.from($('localFiles').files || []);
+  $('localFiles').value = '';
+  if (fs.length) importLocalFiles(fs);
+});
+$('search').addEventListener('input', () => { state.search = $('search').value || ''; renderMeetingList(); });
+$('inTitle').addEventListener('input', onMetaInput);
+$('inHint').addEventListener('input', onMetaInput);
+$('out').addEventListener('scroll', () => { const o = $('out'); follow = o.scrollTop + o.clientHeight >= o.scrollHeight - 60; });
+
+$('meetingList').addEventListener('click', ev => {
+  const li = ev.target.closest('.mitem'); if (!li) return;
+  const id = li.dataset.id; const m = meetings.find(x => x.id === id); if (!m) return;
+  const btn = ev.target.closest('[data-act]');
+  const act = btn ? btn.dataset.act : '';
+  if (act === 'open') { openMeeting(id); return; }
+  if (act === 'rename') { beginRename(li, m); return; }
+  if (act === 'del') { showDeleteConfirm(li); return; }
+  if (act === 'del-yes') { deleteMeeting(id); return; }
+  if (act === 'del-no') { const c = li.querySelector('.mi-confirm'); if (c) c.remove(); }
+});
+
+$('btnCopy').addEventListener('click', async () => {
+  const m = cur();
+  if (!m || !m.words.length) { toast('복사할 내용이 없어요'); return; }
+  const ok = await copyText(meetingPlain(m));
+  toast(ok ? '전체 복사 완료' : '복사가 막혔어요 — .txt/.md 저장을 써 주세요');
+});
+$('btnTxt').addEventListener('click', () => {
+  const m = cur(); if (!m) { toast('저장할 회의록이 없어요'); return; }
+  downloadText(`${safeName(m.title)}-${stamp()}.txt`, meetingPlain(m), 'text/plain');
+  toast('.txt 파일로 저장했어요');
+});
+$('btnMd').addEventListener('click', () => {
+  const m = cur(); if (!m) { toast('저장할 회의록이 없어요'); return; }
+  downloadText(`${safeName(m.title)}-${stamp()}.md`, meetingMd(m), 'text/markdown');
+  toast('.md 파일로 저장했어요');
+});
+
+$('btnCopyCmd').addEventListener('click', async () => {
+  const ok = await copyText(CMD_SERVE);
+  toast(ok ? '명령을 복사했어요: ' + CMD_SERVE : '복사가 막혔어요 — 직접 입력해 주세요');
+});
+
+let resetArmed = false, resetArmedTimer = 0;
+$('btnResetCache').addEventListener('click', async () => {
+  if (state.recording || state.fileBusy) { toast('녹음·변환 중에는 초기화할 수 없어요'); return; }
+  if (bootPromise) { toast('모델을 준비하는 중이에요'); return; }
+  if (!resetArmed) {
+    resetArmed = true; $('btnResetCache').textContent = '한 번 더 누르면 초기화';
+    clearTimeout(resetArmedTimer);
+    resetArmedTimer = setTimeout(() => { resetArmed = false; $('btnResetCache').textContent = '모델 캐시 초기화'; }, 4000);
+    return;
+  }
+  resetArmed = false; clearTimeout(resetArmedTimer); $('btnResetCache').textContent = '모델 캐시 초기화';
+  await idbClear();
+  toast('모델 캐시를 비웠어요 — 다시 내려받습니다');
+  await reboot();
+});
+
+document.addEventListener('dragover', ev => {
+  const types = ev.dataTransfer && ev.dataTransfer.types ? Array.from(ev.dataTransfer.types) : [];
+  if (types.includes('Files')) { ev.preventDefault(); if (!state.recording) document.body.classList.add('dragging'); }
+});
+document.addEventListener('dragleave', ev => { if (!ev.relatedTarget) document.body.classList.remove('dragging'); });
+document.addEventListener('drop', ev => {
+  ev.preventDefault(); document.body.classList.remove('dragging');
+  const fs = ev.dataTransfer && ev.dataTransfer.files ? Array.from(ev.dataTransfer.files) : [];
+  handleDrop(fs);
+});
+window.addEventListener('beforeunload', ev => {
+  if (state.recording || state.fileBusy) { ev.preventDefault(); ev.returnValue = ''; }
+});
+
+setInterval(updateElapsed, 300);
+
+/* ---------------- 시작 ---------------- */
+loadMeetings();
+renderMeetingList();
+renderTranscript();
+updateControls();
+updateNotice();
+updateProgressUI();
+updateElapsed();
+boot();
+})();
+</script>
+</body>
+</html>
