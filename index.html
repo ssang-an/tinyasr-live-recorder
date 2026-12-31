@@ -197,6 +197,46 @@ body.dragging{outline:3px dashed var(--accent);outline-offset:-8px}
 .empty-t{font-weight:800;color:var(--text);margin-bottom:4px}
 .empty-s{font-size:13px}
 
+/* ---------- drive sync ---------- */
+.t-actions .btn.sm.primary{box-shadow:0 6px 14px -10px rgba(53,88,245,.85)}
+.drive-bar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:-2px 0 10px;min-width:0}
+.drv-badge{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.drv-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+.drv-badge[data-state="busy"]{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.drv-badge[data-state="busy"]::before{background:var(--accent);animation:pulse 1.2s ease-in-out infinite}
+.drv-badge[data-state="ok"]{color:var(--ok);background:var(--ok-soft);border-color:var(--line)}
+.drv-badge[data-state="ok"]::before{background:var(--ok)}
+.drv-badge[data-state="err"]{color:var(--danger);background:var(--danger-soft);border-color:var(--line)}
+.drv-badge[data-state="err"]::before{background:var(--danger)}
+.drv-meta{flex:1 1 180px;min-width:0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.drive-panel{margin:0 0 12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:10px;min-width:0}
+.drive-panel[hidden]{display:none}
+.dp-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dp-head h3{margin:0;font-size:14px;font-weight:800;overflow-wrap:anywhere}
+.dp-help{margin:0;font-size:12.5px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.dp-help code,.dp-note code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;background:var(--surface-3);padding:1px 5px;border-radius:5px}
+.dp-field{display:block;min-width:0}
+.dp-field .lab{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px;font-weight:700}
+.dp-field input{width:100%;min-width:0;padding:10px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:13.5px}
+.dp-field input::placeholder{color:var(--faint)}
+.dp-field input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.dp-field .dp-note{display:block;margin-top:4px;font-size:11.5px;color:var(--faint);overflow-wrap:anywhere}
+.dp-token-row{display:flex;gap:6px;align-items:center;min-width:0}
+.dp-token-row input{flex:1 1 auto}
+.dp-token-row .btn{flex:none;min-height:38px}
+.dp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dp-row .toggle{white-space:normal;height:auto;min-height:44px;padding:8px 12px;text-align:left;flex:1 1 auto;justify-content:flex-start;min-width:0}
+.dp-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dp-actions .btn{min-height:40px;font-size:13.5px;padding:0 12px;border-radius:10px}
+.edit-hint{margin:0 0 10px;font-size:12px;color:var(--faint);overflow-wrap:anywhere}
+.edit-hint[hidden]{display:none}
+.spk{border:none;font-family:inherit;cursor:pointer;line-height:inherit}
+.spk:hover{text-decoration:underline;text-underline-offset:2px}
+.spk-rename{font:inherit;font-size:12px;font-weight:800;padding:1px 6px;border-radius:6px;border:1px solid var(--accent);background:var(--surface);color:var(--text);min-width:0;max-width:130px;vertical-align:1px}
+.tx[contenteditable]{cursor:text;border-radius:6px;outline:none}
+.tx[contenteditable]:hover{background:var(--surface-3)}
+.tx[contenteditable]:focus{background:var(--surface);outline:2px solid var(--accent);outline-offset:1px}
+
 /* ---------- meetings sidebar ---------- */
 .m-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .m-head h2{margin:0;font-size:15px;font-weight:800}
@@ -386,12 +426,58 @@ body.dragging{outline:3px dashed var(--accent);outline-offset:-8px}
       <div class="t-head">
         <h2 id="ttl">자막</h2>
         <div class="t-actions">
+          <button id="btnMd" class="btn sm primary" type="button" title="회의록을 마크다운(.md) 파일로 저장">⬇️ .md 저장</button>
+          <button id="btnDriveOpen" class="btn sm" type="button" title="저장해 둔 드라이브 회의록 폴더 열기">📁 드라이브 열기</button>
+          <button id="btnDriveSync" class="btn sm" type="button" aria-expanded="false" aria-controls="drivePanel" title="구글 드라이브 자동 동기화 설정">☁️ 드라이브 동기화</button>
           <button id="btnRawView" class="btn sm ghost" type="button" aria-pressed="false" title="사후 보정 전 원문 보기">원문 보기</button>
           <button id="btnCopy" class="btn sm ghost" type="button">전체 복사</button>
           <button id="btnTxt" class="btn sm ghost" type="button">.txt 저장</button>
-          <button id="btnMd" class="btn sm ghost" type="button">.md 저장</button>
         </div>
       </div>
+
+      <div class="drive-bar">
+        <span id="driveBadge" class="drv-badge" data-state="idle" role="status" aria-live="polite" title="드라이브 동기화 상태">대기</span>
+        <span id="driveMeta" class="drv-meta">☁️ 드라이브 동기화를 설정하면 녹음이 끝나거나 수정할 때 회의록이 자동으로 올라가요</span>
+      </div>
+
+      <section id="drivePanel" class="drive-panel" aria-label="드라이브 동기화 설정" hidden>
+        <div class="dp-head">
+          <h3>☁️ 구글 드라이브 동기화 설정</h3>
+          <button id="btnDrivePanelClose" class="icon" type="button" aria-label="설정 닫기" title="설정 닫기">✕</button>
+        </div>
+        <p class="dp-help">여기 입력한 주소와 토큰은 <b>이 브라우저(localStorage)</b>에만 저장되고 공개 페이지에는 올라가지 않아요. 회의록 <code>.md</code>는 아래 ‘Apps Script 웹앱 URL’로만 전송됩니다.</p>
+        <div class="dp-field">
+          <label class="lab" for="drvFolderUrl">드라이브 폴더 URL</label>
+          <input id="drvFolderUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/…">
+          <span class="dp-note">‘📁 드라이브 열기’가 여는 폴더예요. 드라이브에서 폴더를 연 뒤 주소창의 주소를 붙여넣으세요.</span>
+        </div>
+        <div class="dp-field">
+          <label class="lab" for="drvWebappUrl">Apps Script 웹앱 URL</label>
+          <input id="drvWebappUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+          <span class="dp-note">Apps Script를 ‘웹앱’으로 배포하면 나오는 <code>/exec</code> 주소예요.</span>
+        </div>
+        <div class="dp-field">
+          <label class="lab" for="drvToken">비밀 토큰</label>
+          <div class="dp-token-row">
+            <input id="drvToken" type="password" autocomplete="new-password" spellcheck="false" placeholder="Apps Script의 SECRET_TOKEN과 같은 값">
+            <button id="btnDrvTokenShow" class="btn xs ghost" type="button" aria-pressed="false" aria-label="비밀 토큰 보기">보기</button>
+          </div>
+          <span class="dp-note">이 페이지는 공개되어 있으니 실제 토큰은 여기에만 입력하세요(소스에 적지 않음).</span>
+        </div>
+        <div class="dp-row">
+          <button id="drvAuto" class="toggle" type="button" aria-pressed="true">
+            <span aria-hidden="true">🔁</span><span>자동 업로드(녹음 완료·수정 시)</span><span id="drvAutoState" class="toggle-state">ON</span>
+          </button>
+        </div>
+        <div class="dp-actions">
+          <button id="btnDriveNow" class="btn primary" type="button">☁️ 지금 드라이브로 올리기</button>
+          <button id="btnDriveSave" class="btn" type="button">설정 저장</button>
+          <span id="drvSaved" class="small muted" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <p id="editHint" class="edit-hint" hidden>✏️ 문장을 누르면 본문을 바로 고치고, <b>[화자 1]</b> 라벨을 누르면 화자 이름을 바꿀 수 있어요. 고친 내용은 드라이브 동기화가 켜져 있으면 자동으로 다시 올라가요.</p>
+
       <div id="out" class="out" aria-live="polite"></div>
     </section>
   </section>
@@ -422,6 +508,7 @@ python3 -m http.server 8765</code></pre>
     인터넷이 막힌 곳에서는 <b>로컬 모델 파일 불러오기</b>로 <code>tinyasr-relaxed.wasm</code>(또는 <code>tinyasr.wasm</code>), <code>ko.tzf.gz</code>, <code>silero_vad.onnx.gz</code>, <code>tinypar.tpar.gz</code> 를 직접 골라 주세요.</p>
     <p>오디오는 기기 밖으로 나가지 않습니다. 회의록은 이 브라우저의 localStorage에만, 모델 캐시는 IndexedDB에만 저장됩니다.
     “모델 캐시 초기화”는 캐시만 지우며 회의록은 그대로 남습니다.</p>
+    <p><b>☁️ 드라이브 동기화</b>를 설정(폴더 URL·Apps Script 웹앱 URL·비밀 토큰 입력)하면, 녹음이 끝나거나 회의록을 수정할 때마다 그 회의록의 <code>.md</code>가 직접 입력한 Apps Script 웹앱 주소로만 전송되어 지정한 드라이브 폴더에 저장·덮어쓰기됩니다. 입력한 주소와 토큰은 이 브라우저(localStorage)에만 보관되며 이 페이지 소스에는 들어 있지 않습니다. 설정하지 않으면 어떤 내용도 밖으로 나가지 않습니다.</p>
     <p><b>화자 분리</b>를 켰을 때만 sherpa-onnx 화자 분리 WASM 엔진과 모델(pyannote segmentation 3.0 + 3D-Speaker ERes2Net, 약 55 MB)을 최초 1회 내려받아 IndexedDB의 별도 캐시에 저장합니다.
     SharedArrayBuffer 없이(단일 스레드) 동작하며, 녹음 종료 또는 오디오 파일 변환 직후 한 번에 분석해 단어 타임스탬프와 가장 많이 겹치는 화자로 <code>[화자 1]</code>, <code>[화자 2]</code> 라벨을 붙입니다. 화자 분리는 메모리를 많이 쓰고 보통 오디오 길이의 0.5~1배 정도 걸립니다.</p>
     <p><b>용어 사전 · 사후 보정</b>의 반도체·AX·AI 용어 프리셋은 공개된 업계 표준 용어만 담았고, ‘참석자 · 키워드 힌트’와 함께 인식 힌트로 전달됩니다. 사후 보정은 받아쓴 글에서 자주 틀리는 음차(예: 에이치비엠→HBM)를 자동으로 바꿔 표시·복사·내보내기에 반영하며, 편집한 내용은 이 브라우저(localStorage)에만 저장됩니다.</p>
@@ -605,6 +692,7 @@ const WEIGHTS = { wasm: 0.9, vad: 1.9, para: 0.7, ko: 37.8 };   // 진행률 바
 const MODEL_FILE = 'ko.tzf', LANG = 'ko';
 const IDB_NAME = 'tinyasr-live-cache', IDB_STORE = 'files';
 const LS_KEY = 'tinyasr.live.meetings.v1';
+const DRIVE_KEY = 'tinyasr.live.drive.v1';   // 드라이브 동기화 설정(폴더 URL·웹앱 URL·토큰)은 이 브라우저에만 저장
 const SAMPLE_PER_S = 16000;
 const CMD_SERVE = 'python3 -m http.server 8765';
 
@@ -675,6 +763,8 @@ let follow = true;
 let liveState = null;
 let awaitingStopped = false;
 let renamingId = null;
+let lastBlocks = [];   // 지금 화면에 그린 문장 블록(본문 편집에서 단어 배열을 찾을 때 사용)
+let txEditing = null;  // 본문을 고치는 중인 문장 요소
 
 let worker = null, engineReady = false, modelReady = false;
 let bootPromise = null, waitLoaded = null, bootCacheHits = 0;
@@ -688,6 +778,16 @@ const diar = {
   on: false, count: DIAR_DEFAULT_COUNT,
   ready: false, loading: null, worker: null, assets: null, workerReady: false,
   frac: { glue: 0, wrapper: 0, wasm: 0, data: 0 }, stage: '', detail: '', pct: 0, detailMs: 0, ms: 0, fromCache: false
+};
+
+/* 구글 드라이브 동기화 상태 (설정값은 localStorage에만 보관) */
+const drive = {
+  cfg: { v: 1, folderUrl: '', webappUrl: '', token: '', auto: true },
+  status: null,         // { mid, state: 'busy'|'ok'|'err', msg, at }
+  panelOpen: false,
+  timers: new Map(),    // 회의록별 자동 업로드 디바운스 타이머
+  busy: new Map(),      // 회의록별 진행 중 업로드 Promise
+  again: new Set()      // 업로드 중에 바뀐 회의록 → 끝나면 한 번 더 올림
 };
 
 /* 용어 사전·사후 보정 상태 */
@@ -1086,6 +1186,7 @@ async function runDiarization(meetingId, pcm) {
     mm.diar = { segs, n, mode: diar.count, at: Date.now(), ms, dur: Math.round(secs * 10) / 10 };
     mm.updatedAt = Date.now(); sortMeetings(); saveMeetings(); renderMeetingList();
     if (state.currentId === mm.id) renderTranscript();
+    scheduleDriveUpload(mm.id, 0);   // 화자 라벨까지 붙은 최종본을 드라이브에 반영
     const doneWord = mm.source === 'file' ? '변환' : '저장';
     if (n > 0) setPhase(`${doneWord} 완료 · 화자 분리 완료 — 화자 ${n}명 · [화자 1]…[화자 ${n}] 라벨을 붙였어요 (${(ms / 1000).toFixed(1)}초)`, 'ok');
     else setPhase(`${doneWord} 완료 · 화자 분리에서 화자를 찾지 못했어요`, 'ok');
@@ -1326,13 +1427,32 @@ function speakerBlocks(words, segs) {
   return out;
 }
 function currentDiarSegs(m) { return (m && m.diar && Array.isArray(m.diar.segs) && m.diar.segs.length) ? m.diar.segs : null; }
-function blockEl(ws, isPartial, spk) {
+// 화자 표시 라벨: 이름을 바꿨으면 그 이름, 아니면 ‘화자 N’
+function speakerLabel(m, n) {
+  const nm = (m && m.speakers && m.speakers[n] != null) ? String(m.speakers[n]).trim() : '';
+  return nm || ('화자 ' + n);
+}
+function blockEl(ws, isPartial, spk, m, blkIdx) {
   const div = el('div', 'blk' + (isPartial ? ' partial' : ''));
   const fw = ws.find(w => w && typeof w.start === 'number');
   const ts = el('span', 'ts', fmtTime(fw ? fw.start : 0));
   const bd = el('div', 'bd');
-  if (spk) bd.append(el('span', 'spk s' + (((spk - 1) % 4) + 1), `[화자 ${spk}]`));
-  bd.append(el('span', 'tx', blockTextOf(ws)));
+  if (spk) {
+    const sp = el('button', 'spk s' + (((spk - 1) % 4) + 1), `[${speakerLabel(m, spk)}]`);
+    sp.type = 'button'; sp.dataset.spk = String(spk); sp.title = '화자 이름 바꾸기';
+    sp.setAttribute('aria-label', `화자 ${spk} 이름 바꾸기`);
+    bd.append(sp);
+  }
+  const tx = el('span', 'tx', blockTextOf(ws));
+  if (typeof blkIdx === 'number' && blkIdx >= 0) {
+    tx.dataset.blk = String(blkIdx);
+    tx.setAttribute('contenteditable', 'plaintext-only');
+    tx.setAttribute('spellcheck', 'false');
+    tx.setAttribute('role', 'textbox');
+    tx.setAttribute('aria-label', '본문 수정');
+    tx.title = '눌러서 이 문장을 고칠 수 있어요';
+  }
+  bd.append(tx);
   div.append(ts, bd);
   return div;
 }
@@ -1349,13 +1469,17 @@ function renderTranscript() {
   const blocks = speakerBlocks(words, currentDiarSegs(m));
   const partialWords = livePartial.open.concat(livePartial.tail);
   const showPartial = (state.recording || state.fileBusy) && partialWords.length > 0;
+  const editable = !!m && !state.recording && !state.fileBusy;   // 저장된 회의록은 문장을 눌러 바로 고칠 수 있음
+  lastBlocks = editable && !showPartial ? blocks : [];
   out.textContent = '';
-  if (!blocks.length && !showPartial) { out.append(emptyState()); return; }
+  $('editHint').hidden = !(editable && blocks.length > 0);
+  if (!blocks.length && !showPartial) { out.append(emptyState()); updateDriveUI(); return; }
   const frag = document.createDocumentFragment();
-  for (const b of blocks) frag.append(blockEl(b.words, false, b.spk));
-  if (showPartial) frag.append(blockEl(partialWords, true, null));
+  for (let i = 0; i < blocks.length; i++) frag.append(blockEl(blocks[i].words, false, blocks[i].spk, m, editable ? i : -1));
+  if (showPartial) frag.append(blockEl(partialWords, true, null, m, -1));
   out.append(frag);
   if (follow) out.scrollTop = out.scrollHeight;
+  updateDriveUI();
 }
 
 /* ---------------- 기록 이벤트 ---------------- */
@@ -1411,7 +1535,7 @@ function meetingItem(m) {
   const ren = el('button', 'icon', '✏️'); ren.type = 'button'; ren.dataset.act = 'rename'; ren.title = '제목 수정'; ren.setAttribute('aria-label', '제목 수정');
   const del = el('button', 'icon', '🗑️'); del.type = 'button'; del.dataset.act = 'del'; del.title = '삭제'; del.setAttribute('aria-label', '삭제');
   top.append(openBtn, ren, del);
-  const metaText = `${fmtDate(m.updatedAt || m.createdAt)} · ${fmtTime(m.durationSec || 0)} · ${m.source === 'file' ? '🎵 ' + (m.fileName || '파일') : '🎙️ 마이크'}` + (m.diar && m.diar.n ? ` · 🗣️ 화자 ${m.diar.n}명` : '');
+  const metaText = `${fmtDate(m.updatedAt || m.createdAt)} · ${fmtTime(m.durationSec || 0)} · ${m.source === 'file' ? '🎵 ' + (m.fileName || '파일') : '🎙️ 마이크'}` + (m.diar && m.diar.n ? ` · 🗣️ 화자 ${m.diar.n}명` : '') + (m.driveFileId ? ' · ☁️ 동기화됨' : '');
   const meta = el('div', 'mi-meta', metaText);
   const snip = el('div', 'mi-snippet', snippetOf(m) || '아직 받아쓴 내용이 없어요');
   li.append(top, meta, snip);
@@ -1466,6 +1590,7 @@ function beginRename(li, m) {
       m.title = v; m.updatedAt = Date.now();
       sortMeetings(); saveMeetings();
       if (state.currentId === m.id) { $('inTitle').value = v; $('ttl').textContent = v; }
+      scheduleDriveUpload(m.id, DRV_DEBOUNCE_MS);   // 제목 수정 → 2초 디바운스 자동 업로드
     }
     renderMeetingList(); renderTranscript();
   };
@@ -1485,6 +1610,7 @@ function showDeleteConfirm(li) {
 }
 function deleteMeeting(id) {
   const idx = meetings.findIndex(x => x.id === id); if (idx < 0) return;
+  clearDriveTimer(id); drive.again.delete(id);
   meetings.splice(idx, 1); saveMeetings();
   if (state.currentId === id) {
     state.currentId = null; state.activeId = null; livePartial = { open: [], tail: [] };
@@ -1511,7 +1637,7 @@ function meetingPlain(m) {
   if (m.diar && m.diar.n) L.push(`화자 분리: 화자 ${m.diar.n}명` + (m.diar.mode === '0' ? ' (자동)' : ''));
   if (m.diar && m.diar.n && dict.rawView) L.push('(원문 보기 — 사후 보정 전)');
   L.push('');
-  for (const b of textBlocks(m)) L.push(`[${fmtTime(b.ts)}]${b.spk ? ` [화자 ${b.spk}]` : ''} ${b.text}`);
+  for (const b of textBlocks(m)) L.push(`[${fmtTime(b.ts)}]${b.spk ? ` [${speakerLabel(m, b.spk)}]` : ''} ${b.text}`);
   return L.join('\n') + '\n';
 }
 function meetingMd(m) {
@@ -1524,7 +1650,7 @@ function meetingMd(m) {
   if (m.diar && m.diar.n) L.push(`- 화자 분리: 화자 ${m.diar.n}명` + (m.diar.mode === '0' ? ' (자동)' : ''));
   if (m.diar && m.diar.n && dict.rawView) L.push('- 원문 보기 (사후 보정 전)');
   L.push('', '## 받아쓴 내용', '');
-  for (const b of textBlocks(m)) L.push(`**[${fmtTime(b.ts)}]${b.spk ? ` [화자 ${b.spk}]` : ''}** ${b.text}`, '');
+  for (const b of textBlocks(m)) L.push(`**[${fmtTime(b.ts)}]${b.spk ? ` [${speakerLabel(m, b.spk)}]` : ''}** ${b.text}`, '');
   return L.join('\n') + '\n';
 }
 function copyText(text) {
@@ -1545,6 +1671,280 @@ function downloadText(name, text, mime) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+/* ---------------- 구글 드라이브 동기화 ----------------
+   공개 페이지에는 어떤 개인 정보도 넣지 않는다. 폴더 URL·웹앱 URL·토큰은 이 브라우저(localStorage)에만 저장하고,
+   회의록 .md는 사용자가 입력한 Apps Script 웹앱 URL로만 보낸다. (Content-Type: text/plain → CORS 프리플라이트 없음) */
+const DRV_DEBOUNCE_MS = 2000;
+const DRV_TIMEOUT_MS = 20000;
+function defaultDriveCfg() { return { v: 1, folderUrl: '', webappUrl: '', token: '', auto: true }; }
+function loadDrive() {
+  drive.cfg = defaultDriveCfg();
+  try {
+    const p = JSON.parse(localStorage.getItem(DRIVE_KEY) || 'null');
+    if (p && typeof p === 'object') {
+      if (typeof p.folderUrl === 'string') drive.cfg.folderUrl = p.folderUrl.trim();
+      if (typeof p.webappUrl === 'string') drive.cfg.webappUrl = p.webappUrl.trim();
+      if (typeof p.token === 'string') drive.cfg.token = p.token.trim();
+      if (typeof p.auto === 'boolean') drive.cfg.auto = p.auto;
+    }
+  } catch (e) { console.warn('drive cfg load failed', e); }
+}
+function saveDrive() {
+  try {
+    localStorage.setItem(DRIVE_KEY, JSON.stringify({ v: 1, folderUrl: drive.cfg.folderUrl, webappUrl: drive.cfg.webappUrl, token: drive.cfg.token, auto: !!drive.cfg.auto }));
+    return true;
+  } catch (e) { console.warn('drive cfg save failed', e); toast('드라이브 설정을 저장하지 못했어요'); return false; }
+}
+// http/https 주소만 허용하고, 스킴을 빠트렸으면 https://를 붙인다.
+function drvNormalizeUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const cand = /^[a-z][a-z0-9+.-]*:/i.test(s) ? s : 'https://' + s;
+  try {
+    const u = new URL(cand);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    return u.href;
+  } catch (_) { return ''; }
+}
+function driveReady() { return !!(drvNormalizeUrl(drive.cfg.webappUrl) && drive.cfg.token); }
+function autoDriveReady() { return driveReady() && !!drive.cfg.auto; }
+function driveFileName(m) {
+  const base = safeName(m && m.title ? m.title : '회의록');
+  const d = new Date((m && m.createdAt) || Date.now());
+  return `${base}-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.md`;
+}
+function hhmm(ts) { const d = new Date(ts || Date.now()); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+
+function setDriveStatus(mid, state, msg, at) {
+  drive.status = { mid: mid || null, state: state || 'idle', msg: msg || '', at: at || (state === 'ok' ? Date.now() : 0) };
+  updateDriveUI();
+}
+function updateDriveUI() {
+  const badge = $('driveBadge'), meta = $('driveMeta');
+  if (!badge || !meta) return;
+  const m = cur();
+  const st = drive.status;
+  let state = 'idle', text = '대기', detail = '';
+  if (st && m && st.mid === m.id) {
+    if (st.state === 'busy') { state = 'busy'; text = '업로드 중...'; detail = '드라이브로 올리는 중이에요'; }
+    else if (st.state === 'err') { state = 'err'; text = '오류'; detail = st.msg || '업로드하지 못했어요'; }
+    else if (st.state === 'ok') { state = 'ok'; text = `저장됨 ${hhmm(st.at)}`; }
+  }
+  if (state === 'idle' && m && m.driveSyncedAt) { state = 'ok'; text = `저장됨 ${hhmm(m.driveSyncedAt)}`; }
+  if (badge.dataset.state !== state) badge.dataset.state = state;
+  if (badge.textContent !== text) badge.textContent = text;
+  const tip = detail || (state === 'ok' ? '드라이브에 저장돼 있어요' : '드라이브 동기화 상태');
+  if (badge.title !== tip) badge.title = tip;
+  let info;
+  if (!driveReady()) info = '☁️ 드라이브 동기화를 설정하면 녹음이 끝나거나 수정할 때 회의록이 자동으로 올라가요';
+  else if (state === 'err') info = '업로드 실패: ' + detail;
+  else if (state === 'busy') info = '드라이브로 올리는 중…';
+  else if (!m) info = '올릴 회의록을 고르거나 새로 녹음하세요';
+  else if (!drive.cfg.auto) info = '자동 업로드가 꺼져 있어요 — ‘지금 드라이브로 올리기’로 직접 올릴 수 있어요';
+  else if (m.driveFileId) info = '드라이브 파일과 연결됨 · 수정하면 자동으로 다시 올라가요';
+  else info = '아직 드라이브에 올리지 않았어요 · 녹음이 끝나거나 수정하면 자동으로 올라가요';
+  if (meta.textContent !== info) meta.textContent = info;
+  $('drvAuto').setAttribute('aria-pressed', drive.cfg.auto ? 'true' : 'false');
+  $('drvAutoState').textContent = drive.cfg.auto ? 'ON' : 'OFF';
+}
+function renderDriveInputs() {
+  $('drvFolderUrl').value = drive.cfg.folderUrl || '';
+  $('drvWebappUrl').value = drive.cfg.webappUrl || '';
+  $('drvToken').value = drive.cfg.token || '';
+  $('drvAuto').setAttribute('aria-pressed', drive.cfg.auto ? 'true' : 'false');
+  $('drvAutoState').textContent = drive.cfg.auto ? 'ON' : 'OFF';
+  updateDriveUI();
+}
+function setDrivePanel(open) {
+  drive.panelOpen = !!open;
+  $('drivePanel').hidden = !drive.panelOpen;
+  $('btnDriveSync').setAttribute('aria-expanded', drive.panelOpen ? 'true' : 'false');
+  if (drive.panelOpen) {
+    renderDriveInputs();
+    if (!drive.cfg.folderUrl) {
+      setTimeout(() => { try { $('drvFolderUrl').focus(); } catch (_) {} }, 0);
+    }
+  }
+}
+let drvSavedTimer = 0, drvCfgTimer = 0;
+function markDrvSaved(text) {
+  $('drvSaved').textContent = text || '저장됨';
+  clearTimeout(drvSavedTimer);
+  drvSavedTimer = setTimeout(() => { $('drvSaved').textContent = ''; }, 2200);
+}
+function flushDriveCfg() {
+  clearTimeout(drvCfgTimer);
+  drive.cfg.folderUrl = $('drvFolderUrl').value.trim();
+  drive.cfg.webappUrl = $('drvWebappUrl').value.trim();
+  drive.cfg.token = $('drvToken').value.trim();
+  return saveDrive();
+}
+function onDriveInput() {
+  drive.cfg.folderUrl = $('drvFolderUrl').value.trim();
+  drive.cfg.webappUrl = $('drvWebappUrl').value.trim();
+  drive.cfg.token = $('drvToken').value.trim();
+  updateDriveUI();
+  clearTimeout(drvCfgTimer);
+  drvCfgTimer = setTimeout(() => { if (saveDrive()) markDrvSaved('저장됨'); }, 250);
+}
+function openDriveFolder() {
+  const raw = String(drive.cfg.folderUrl || '').trim();
+  const url = drvNormalizeUrl(raw);
+  if (!url) {
+    setDrivePanel(true);
+    toast(raw ? '드라이브 폴더 URL 형식을 확인해 주세요' : '먼저 ‘드라이브 폴더 URL’을 입력해 주세요');
+    if (!raw) setTimeout(() => { try { $('drvFolderUrl').focus(); } catch (_) {} }, 0);
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  document.body.append(a); a.click(); a.remove();
+}
+function clearDriveTimer(id) { const t = drive.timers.get(id); if (t) clearTimeout(t); drive.timers.delete(id); }
+// 수정(제목·본문·화자명) 시 2초 디바운스 자동 업로드. 녹음 완료/정지·변환 완료는 delay 0으로 바로 올린다.
+function scheduleDriveUpload(id, delay) {
+  if (!id || !autoDriveReady()) return;
+  if (!meetings.some(x => x.id === id)) return;
+  clearDriveTimer(id);
+  const wait = (typeof delay === 'number') ? delay : DRV_DEBOUNCE_MS;
+  drive.timers.set(id, setTimeout(() => {
+    drive.timers.delete(id);
+    if (!autoDriveReady()) return;
+    if (drive.busy.has(id)) { drive.again.add(id); return; }
+    uploadMeetingToDrive(id, { manual: false });
+  }, wait));
+}
+function uploadMeetingToDrive(id, opts) {
+  opts = opts || {};
+  const manual = !!opts.manual;
+  const webappUrl = drvNormalizeUrl(drive.cfg.webappUrl);
+  const token = drive.cfg.token;
+  if (!webappUrl || !token) {
+    if (manual) { toast('먼저 Apps Script 웹앱 URL과 비밀 토큰을 입력해 주세요'); setDrivePanel(true); }
+    return Promise.resolve(false);
+  }
+  if (!manual && !drive.cfg.auto) return Promise.resolve(false);
+  if (drive.busy.has(id)) {
+    drive.again.add(id);
+    if (manual) toast('앞선 업로드가 끝나면 바로 이어서 올려요');
+    return drive.busy.get(id);
+  }
+  const run = (async () => {
+    let ok = true;
+    do {
+      drive.again.delete(id);
+      const m = meetings.find(x => x.id === id);
+      if (!m) break;
+      const payload = {
+        token,
+        fileId: m.driveFileId || '',
+        fileName: driveFileName(m),
+        content: meetingMd(m),
+        updatedAt: new Date().toISOString()
+      };
+      const ctrl = new AbortController();
+      const to = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, DRV_TIMEOUT_MS);
+      setDriveStatus(id, 'busy');
+      try {
+        // Content-Type을 text/plain으로 보내 CORS 프리플라이트(OPTIONS)를 피한다.
+        const res = await fetch(webappUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal,
+          redirect: 'follow'
+        });
+        const bodyText = await res.text();
+        let data = null, parsed = false;
+        try { data = JSON.parse(bodyText); parsed = true; } catch (_) {}
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' — 웹앱 배포(액세스: 모든 사용자)를 확인해 주세요');
+        if (!parsed) throw new Error('웹앱 응답을 해석하지 못했어요 — 웹앱 배포 액세스가 ‘모든 사용자’인지 확인해 주세요');
+        if (!data || data.ok !== true) throw new Error((data && (data.error || data.message)) || '웹앱이 저장을 거부했어요 — 토큰을 확인해 주세요');
+        if (!data.fileId) throw new Error('웹앱 응답에 fileId가 없어요');
+        const mm = meetings.find(x => x.id === id);
+        if (mm) {
+          mm.driveFileId = String(data.fileId);
+          mm.driveFileName = data.fileName ? String(data.fileName) : payload.fileName;
+          mm.driveSyncedAt = Date.now();
+          saveMeetings();
+        }
+        setDriveStatus(id, 'ok', '', mm ? mm.driveSyncedAt : Date.now());
+        renderMeetingList();
+        if (manual) toast('드라이브에 저장했어요');
+        ok = true;
+      } catch (e) {
+        const msg = (e && e.name === 'AbortError') ? '시간 초과 — 웹앱이 20초 안에 응답하지 않아요' : String((e && e.message) || e || '알 수 없는 오류');
+        setDriveStatus(id, 'err', msg);
+        if (manual) toast('드라이브 업로드 오류: ' + msg);
+        ok = false;
+      } finally {
+        clearTimeout(to);
+      }
+    } while (ok && drive.again.has(id) && meetings.some(x => x.id === id));
+    return ok;
+  })();
+  drive.busy.set(id, run);
+  run.then(() => { if (drive.busy.get(id) === run) drive.busy.delete(id); }, () => { if (drive.busy.get(id) === run) drive.busy.delete(id); });
+  return run;
+}
+// 문장 블록 하나를 고친 텍스트로 교체(단어 배열 갱신). 바뀐 게 없으면 false.
+function commitBlockEdit(m, idx, text) {
+  const blk = lastBlocks[idx];
+  if (!blk || !blk.words || !blk.words.length) return false;
+  const ws = blk.words;
+  const a = m.words.indexOf(ws[0]);
+  const b = m.words.indexOf(ws[ws.length - 1]);
+  if (a < 0 || b < a) return false;
+  const clean = String(text == null ? '' : text).replace(/\u00a0/g, ' ').replace(/^\s+/, '').replace(/[ \t]+$/, '');
+  if (!clean) return false;
+  if (clean === blockTextOf(ws).trim()) return false;
+  const first = ws[0], last = ws[ws.length - 1];
+  const start = (typeof first.start === 'number') ? first.start : 0;
+  const end = (typeof last.end === 'number') ? last.end : start + 0.01;
+  const nw = { text: clean, start, end, join: false };
+  m.words.splice(a, b - a + 1, nw);
+  blk.words = [nw];
+  return true;
+}
+// 화자 라벨을 눌러 이름을 바꾸는 인라인 입력
+function beginSpeakerRename(btn, m, n) {
+  if (state.recording || state.fileBusy) { toast('녹음·변환 중에는 화자 이름을 바꿀 수 없어요'); return; }
+  if (!btn || !btn.replaceWith) return;
+  const inp = el('input', 'spk-rename');
+  inp.type = 'text'; inp.maxLength = 30; inp.spellcheck = false;
+  inp.value = (m.speakers && m.speakers[n]) ? m.speakers[n] : '';
+  inp.placeholder = `화자 ${n}`;
+  inp.setAttribute('aria-label', `화자 ${n} 이름`);
+  btn.replaceWith(inp);
+  try { inp.focus(); inp.select(); } catch (_) {}
+  let done = false;
+  const finish = commit => {
+    if (done) return; done = true;
+    let changed = false;
+    if (commit) {
+      const v = inp.value.trim().slice(0, 30);
+      const old = (m.speakers && m.speakers[n]) ? m.speakers[n] : '';
+      const nv = (!v || v === `화자 ${n}`) ? '' : v;
+      if (nv !== old) {
+        m.speakers = m.speakers || {};
+        if (nv) m.speakers[n] = nv; else delete m.speakers[n];
+        m.updatedAt = Date.now();
+        saveMeetings(); changed = true;
+      }
+    }
+    renderTranscript();
+    if (changed) {
+      renderMeetingList();
+      scheduleDriveUpload(m.id, DRV_DEBOUNCE_MS);
+    }
+  };
+  inp.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', () => finish(true));
 }
 
 /* ---------------- 마이크 ---------------- */
@@ -1703,6 +2103,7 @@ function finalizeStoppedMeeting() {
   if (m) { m.durationSec = Math.round(audioSec * 10) / 10; m.updatedAt = Date.now(); sortMeetings(); saveMeetings(); }
   state.activeId = null;
   renderMeetingList(); renderTranscript(); updateControls(); updateElapsed();
+  if (m) scheduleDriveUpload(m.id, 0);   // 라이브 녹음 정지 → 자동 업로드
   if (m) setPhase(`저장됨 · ${m.title} (${fmtTime(m.durationSec)})`, 'ok'); else setPhase('중지됨');
 }
 
@@ -1768,6 +2169,7 @@ function finishFile(msg) {
   renderMeetingList(); renderTranscript(); updateControls(); updateElapsed();
   const sp = msg && msg.rtf > 0 ? (1 / msg.rtf).toFixed(1) : null;
   setPhase((sp ? `변환 완료 · 실시간보다 ${sp}배 빠름` : '변환 완료') + ' · 회의록에 저장했어요', 'ok');
+  if (m) scheduleDriveUpload(m.id, 0);   // 파일 변환 완료 → 자동 업로드
   if (fd && fd.pcm) runDiarization(fd.id, fd.pcm);
 }
 
@@ -1842,6 +2244,7 @@ function onMetaInput() {
   m.hint = $('inHint').value.trim();
   m.updatedAt = Date.now();
   $('ttl').textContent = m.title;
+  scheduleDriveUpload(m.id, DRV_DEBOUNCE_MS);   // 제목·힌트 수정 → 2초 디바운스 자동 업로드
   clearTimeout(metaTimer);
   metaTimer = setTimeout(() => { sortMeetings(); saveMeetings(); renderMeetingList(); }, 350);
 }
@@ -1904,6 +2307,83 @@ $('btnMd').addEventListener('click', () => {
   const m = cur(); if (!m) { toast('저장할 회의록이 없어요'); return; }
   downloadText(`${safeName(m.title)}-${stamp()}.md`, meetingMd(m), 'text/markdown');
   toast('.md 파일로 저장했어요');
+});
+
+/* ---------------- 드라이브 동기화 이벤트 ---------------- */
+$('btnDriveOpen').addEventListener('click', openDriveFolder);
+$('btnDriveSync').addEventListener('click', () => setDrivePanel(!drive.panelOpen));
+$('btnDrivePanelClose').addEventListener('click', () => setDrivePanel(false));
+$('btnDriveSave').addEventListener('click', () => {
+  if (flushDriveCfg()) { markDrvSaved('저장했어요'); updateDriveUI(); toast('드라이브 설정을 저장했어요'); }
+});
+$('btnDriveNow').addEventListener('click', () => {
+  const m = cur();
+  if (!m) { toast('먼저 회의록을 열거나 새로 녹음해 주세요'); return; }
+  if (!driveReady()) { toast('먼저 Apps Script 웹앱 URL과 비밀 토큰을 입력해 주세요'); setDrivePanel(true); return; }
+  uploadMeetingToDrive(m.id, { manual: true });
+});
+$('drvFolderUrl').addEventListener('input', onDriveInput);
+$('drvWebappUrl').addEventListener('input', onDriveInput);
+$('drvToken').addEventListener('input', onDriveInput);
+$('drvAuto').addEventListener('click', () => {
+  drive.cfg.auto = !drive.cfg.auto;
+  saveDrive();
+  $('drvAuto').setAttribute('aria-pressed', drive.cfg.auto ? 'true' : 'false');
+  $('drvAutoState').textContent = drive.cfg.auto ? 'ON' : 'OFF';
+  markDrvSaved('저장됨');
+  updateDriveUI();
+});
+$('btnDrvTokenShow').addEventListener('click', () => {
+  const inp = $('drvToken');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  $('btnDrvTokenShow').textContent = show ? '숨기기' : '보기';
+  $('btnDrvTokenShow').setAttribute('aria-pressed', show ? 'true' : 'false');
+});
+
+/* ---------------- 본문·화자명 편집 ---------------- */
+$('out').addEventListener('click', ev => {
+  const sp = ev.target.closest ? ev.target.closest('button.spk') : null;
+  if (!sp) return;
+  const m = cur(); if (!m) return;
+  beginSpeakerRename(sp, m, parseInt(sp.dataset.spk, 10));
+});
+$('out').addEventListener('focusin', ev => {
+  const tx = ev.target.closest ? ev.target.closest('.tx[contenteditable]') : null;
+  if (!tx) return;
+  txEditing = { el: tx, original: tx.textContent };
+});
+$('out').addEventListener('keydown', ev => {
+  const tx = ev.target.closest ? ev.target.closest('.tx[contenteditable]') : null;
+  if (!tx) return;
+  if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); tx.blur(); }
+  else if (ev.key === 'Escape') {
+    ev.preventDefault();
+    const ed = txEditing, m = cur(), idx = parseInt(tx.dataset.blk, 10);
+    if (ed && ed.el === tx && ed.original !== tx.textContent) {
+      tx.textContent = ed.original;
+      if (m && idx >= 0 && commitBlockEdit(m, idx, ed.original)) { m.updatedAt = Date.now(); scheduleSave(); scheduleDriveUpload(m.id, DRV_DEBOUNCE_MS); }
+    }
+    tx.blur();
+  }
+});
+$('out').addEventListener('input', ev => {
+  const tx = ev.target.closest ? ev.target.closest('.tx[contenteditable]') : null;
+  if (!tx) return;
+  const m = cur(); if (!m) return;
+  const idx = parseInt(tx.dataset.blk, 10);
+  if (!(idx >= 0)) return;
+  if (commitBlockEdit(m, idx, tx.textContent)) {
+    m.updatedAt = Date.now();
+    scheduleSave();
+    scheduleDriveUpload(m.id, DRV_DEBOUNCE_MS);
+  }
+});
+$('out').addEventListener('focusout', ev => {
+  const tx = ev.target.closest ? ev.target.closest('.tx[contenteditable]') : null;
+  if (!tx) return;
+  if (txEditing && txEditing.el === tx) txEditing = null;
+  if (!tx.textContent.trim()) setTimeout(() => { if (cur()) renderTranscript(); }, 0);   // 빈 문장은 원래대로 되돌림
 });
 
 $('btnCopyCmd').addEventListener('click', async () => {
@@ -1987,9 +2467,11 @@ setInterval(updateElapsed, 300);
 /* ---------------- 시작 ---------------- */
 loadDict();
 loadDiarPref();
+loadDrive();
 $('selDiarCount').value = diar.count;
 renderDictUI(true);
 updateDiarUI();
+renderDriveInputs();
 loadMeetings();
 renderMeetingList();
 renderTranscript();
